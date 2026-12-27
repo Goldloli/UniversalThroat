@@ -67,8 +67,11 @@
 > [!TIP]
 > **一键直达体验（零安装 · 100% 离线 WebGPU / WASM）：**
 > [**说话与 5 秒麦克风克隆**](https://noizai.github.io/universal-throat/?mode=speak) ·
+> [**演奏人声**](https://noizai.github.io/universal-throat/?mode=sing) ·
 > [**纯物理 FDTD 口技**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
 > [**8 种生灵声道**](https://noizai.github.io/universal-throat/?mode=bestiary)
+>
+> 打开[唱歌模式](https://noizai.github.io/universal-throat/?mode=sing)，点击循环播放。在 “back” 的长音上按住 **M** 闭唇哼唱，按 **O** 拢唇，按 **X** 同时关闭口鼻通路。松手后元音会回来。可以用三个声部重演，也能导出 WAV。[67 字节示例](examples/Atlas-Hum.json)记录了动作，乐谱和声线由引擎提供。
 
 ---
 

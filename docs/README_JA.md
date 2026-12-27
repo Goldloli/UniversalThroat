@@ -67,8 +67,11 @@
 > [!TIP]
 > **ワンクリックで今すぐ体験（インストール不要 · 100% オフライン WebGPU / WASM）：**
 > [**発話 & 5 秒マイククローン**](https://noizai.github.io/universal-throat/?mode=speak) ·
+> [**声を演奏する**](https://noizai.github.io/universal-throat/?mode=sing) ·
 > [**純物理 FDTD ビートボックス**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
 > [**8 種の生物声道**](https://noizai.github.io/universal-throat/?mode=bestiary)
+>
+> [Sing](https://noizai.github.io/universal-throat/?mode=sing) でループ再生を始め、「back」のロングトーンで **M** を長押しするとハミングに変わります。**O** で唇をすぼめ、**X** で口と鼻の通り道を閉じます。離すと母音に戻ります。三声で再生し、WAV に書き出せます。[67 バイトの例](examples/Atlas-Hum.json) には動作と内蔵の楽譜・声への参照が入っています。
 
 ---
 

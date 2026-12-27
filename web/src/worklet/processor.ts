@@ -232,6 +232,9 @@ class ChimeraProcessor extends AudioWorkletProcessor {
           x.engine_set_cavity_spans(h, p, count, off);
           x.chimera_free(p, bytes);
         }
+        if (m.ack !== undefined) {
+          this.post({ type: "gestureAck", ack: m.ack, kind: "press", tag: m.gestures[0]?.tag, clock: off });
+        }
         if (m.segments.length) this.post({ type: "planned", id: m.id, t0: off, end: m.end + off, segments: m.segments.map((s) => ({ ...s, t0: s.t0 + off, t1: s.t1 + off })) });
         break;
       }
@@ -246,9 +249,14 @@ class ChimeraProcessor extends AudioWorkletProcessor {
       case "speakStreamStop":
         this.stopSpeakStream(m.minStreamId);
         break;
-      case "release":
+      case "release": {
         x.engine_release(h, m.tag);
+        if (m.ack !== undefined) {
+          const clock = typeof x.engine_clock === "function" ? x.engine_clock(h) : 0;
+          this.post({ type: "gestureAck", ack: m.ack, kind: "release", tag: m.tag, clock });
+        }
         break;
+      }
       case "beat": {
         const n = m.steps ? writeSteps(this.mem, x.engine_records(h), m.steps) : 0;
         x.engine_set_beat(h, m.steps ? 1 : 0, n, m.bpm ?? NaN, m.swing ?? NaN, m.playing === undefined ? 2 : m.playing ? 1 : 0);

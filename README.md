@@ -67,8 +67,11 @@ Modern TTS treats voice as a statistical distribution over waveforms or discrete
 > [!TIP]
 > **Jump Straight In (Zero Install, 100% Offline WebGPU/WASM):**
 > [**Speak & 5s Mic Clone**](https://noizai.github.io/universal-throat/?mode=speak) ·
+> [**Play the Voice**](https://noizai.github.io/universal-throat/?mode=sing) ·
 > [**Pure-FDTD Beatbox**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
 > [**8 Living Species**](https://noizai.github.io/universal-throat/?mode=bestiary)
+>
+> Start the loop in [Sing](https://noizai.github.io/universal-throat/?mode=sing). Hold **M** on “back” to hum, **O** to round the lips, or **X** to close both airways. Release to hear the vowel return. Replay the gesture with three voices or export a WAV. The [67-byte example](docs/examples/Atlas-Hum.json) stores the gesture and references the built-in score and voice.
 
 ---
 

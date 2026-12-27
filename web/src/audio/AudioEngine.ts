@@ -8,7 +8,7 @@ import { voiceCloneModelUrl } from "../wasm/engine.ts";
 import { inPlugin, ipc, sendToPlugin, setParam, volumeToDb } from "./pluginBridge.ts";
 import { SampleAnalyser, type Analyser } from "./sampleAnalyser.ts";
 import { preferPlaybackSession } from "./session.ts";
-import type { ToWorklet, FromWorklet, TelemetryMessage, PlannedMessage, CreatureTelemetryMessage } from "../worklet/protocol.ts";
+import type { ToWorklet, FromWorklet, TelemetryMessage, PlannedMessage, CreatureTelemetryMessage, GestureAckMessage } from "../worklet/protocol.ts";
 import type { BodyMix } from "../wasm/types.ts";
 import type { HumanArtic } from "../wasm/types.ts";
 import type { VoiceSource, SpeechTuning, VoiceProfile } from "../wasm/types.ts";
@@ -82,6 +82,8 @@ export class AudioEngine {
   private flushScheduled = false;
   private readyListeners = new Set<() => void>();
   private plannedListeners = new Set<(p: PlannedMessage) => void>();
+  private gestureAckListeners = new Set<(a: GestureAckMessage) => void>();
+  private gestureAckSeq = 0;
   /** most recent planned utterance (for timelines) */
   lastPlan: PlannedMessage | null = null;
   private speakId = 0;
@@ -387,6 +389,8 @@ export class AudioEngine {
       }
       this.lastPlan = m;
       for (const l of this.plannedListeners) l(m);
+    } else if (m.type === "gestureAck") {
+      for (const l of this.gestureAckListeners) l(m);
     } else if (m.type === "speakStreamEnded") {
       if (m.streamId === this.speakActiveStreamId) {
         this.speakActiveStreamId = 0;
@@ -408,6 +412,12 @@ export class AudioEngine {
   onPlanned(l: (p: PlannedMessage) => void): () => void {
     this.plannedListeners.add(l);
     return () => this.plannedListeners.delete(l);
+  }
+
+  /** Subscribe to audio-thread effective clock timestamps for live hold/release gestures. */
+  onGestureAck(l: (a: GestureAckMessage) => void): () => void {
+    this.gestureAckListeners.add(l);
+    return () => this.gestureAckListeners.delete(l);
   }
 
   /** Send a gestural plan (times relative to now) to the AudioWorklet (used by Sing). Returns request id. */
@@ -656,15 +666,19 @@ export class AudioEngine {
     this.send({ type: "beat", ...m });
   }
 
-  /** End the sung note (open-ended gestures) with this tag. */
-  release(tag: number): void {
-    this.send({ type: "release", tag });
+  /** End the sung note or live playable action (open-ended gestures) with this tag. */
+  release(tag: number, wantAck = false): number {
+    const ack = wantAck ? ++this.gestureAckSeq : undefined;
+    this.send({ type: "release", tag, ack });
+    return ack ?? 0;
   }
 
   /** Gestures planned on the main thread, times relative to arrival + lead (live playing). */
-  scheduleGestures(gestures: import("../wasm/types.ts").Gesture[], lead = 0.006): void {
+  scheduleGestures(gestures: import("../wasm/types.ts").Gesture[], lead = 0.006, wantAck = false): number {
     this.cancelSpeakStream();
-    this.send({ type: "schedule", gestures, segments: [], end: 0, id: ++this.speakId, replace: false, lead });
+    const ack = wantAck ? ++this.gestureAckSeq : undefined;
+    this.send({ type: "schedule", gestures, segments: [], end: 0, id: ++this.speakId, replace: false, lead, ack });
+    return ack ?? 0;
   }
 
   beatHit(id: string, note?: number, accent?: number): void {

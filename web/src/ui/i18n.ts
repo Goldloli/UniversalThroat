@@ -305,6 +305,35 @@ export interface StudioStrings {
   beatboxSeqTitle: string;
   beatboxTempo: string;
   beatboxSwing: string;
+  playable: {
+    eyebrow: string;
+    title: string;
+    instruction: string;
+    voiceLabel: string;
+    voiceMale: string;
+    voiceFemale: string;
+    playLoop: string;
+    stopLoop: string;
+    playChoir: string;
+    stopChoir: string;
+    rendering: string;
+    keysLabel: string;
+    keyM: string;
+    keyO: string;
+    keyX: string;
+    lipsLabel: string;
+    nasalLabel: string;
+    open: string;
+    shut: string;
+    loadSample: string;
+    clear: string;
+    exportJson: string;
+    importJson: string;
+    exportWav: string;
+    sampleLoaded: string;
+    importedOk: (n: number) => string;
+    wavExported: string;
+  };
 }
 
 const STRINGS: Record<UiLang, StudioStrings> = {
@@ -516,6 +545,35 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     beatboxSeqTitle: "步进音序器",
     beatboxTempo: "速度",
     beatboxSwing: "摇摆",
+    playable: {
+      eyebrow: "PLAY THE VOICE · 演奏人声",
+      title: "演奏人声",
+      instruction: "点击循环播放，在最后一个长音“back.”上长按 M（闭唇哼唱）、O（拢唇）或 X（闭唇捏鼻），松手自动接回，下一轮自动重演。",
+      voiceLabel: "主唱声道",
+      voiceMale: "男声 M",
+      voiceFemale: "女声 F",
+      playLoop: "▶ 循环唱 “You came back.”",
+      stopLoop: "■ 停止",
+      playChoir: "▶ 三声部合唱重演",
+      stopChoir: "■ 停止合唱",
+      rendering: "渲染中…",
+      keysLabel: "实时演奏按键",
+      keyM: "闭唇哼唱",
+      keyO: "拢唇收舌",
+      keyX: "闭唇闭鼻",
+      lipsLabel: "唇距",
+      nasalLabel: "鼻咽通路",
+      open: "开",
+      shut: "闭",
+      loadSample: "载入 67B 样例",
+      clear: "清除动作",
+      exportJson: "导出 JSON",
+      importJson: "导入 JSON",
+      exportWav: "导出三声部 WAV",
+      sampleLoaded: "已载入 Atlas-Hum.json（67 字节）",
+      importedOk: (n) => `已导入 ${n} 条动作事件并开始重演`,
+      wavExported: "已导出三声部混音 WAV",
+    },
   },
   en: {
     brandLead: "VOCAL PHYSICS ENGINE",
@@ -725,6 +783,35 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     beatboxSeqTitle: "Step Sequencer",
     beatboxTempo: "Tempo",
     beatboxSwing: "Swing",
+    playable: {
+      eyebrow: "PLAY THE VOICE · A VOICE YOU CAN PLAY",
+      title: "Play the Voice",
+      instruction: 'Play the loop, then hold M (close lips to hum), O (round lips), or X (close lips & pinch nose) on "back." — release to rejoin, auto-replays next pass.',
+      voiceLabel: "Lead voice",
+      voiceMale: "Male M",
+      voiceFemale: "Female F",
+      playLoop: '▶ Loop "You came back."',
+      stopLoop: "■ Stop",
+      playChoir: "▶ Replay as 3-Voice Choir",
+      stopChoir: "■ Stop Choir",
+      rendering: "Rendering…",
+      keysLabel: "Live gesture keys",
+      keyM: "Close lips · Hum",
+      keyO: "Round lips",
+      keyX: "Pinch nose",
+      lipsLabel: "Lips",
+      nasalLabel: "Nasal port",
+      open: "Open",
+      shut: "Shut",
+      loadSample: "Load 67B Sample",
+      clear: "Clear",
+      exportJson: "Download JSON",
+      importJson: "Import JSON",
+      exportWav: "Export Choir WAV",
+      sampleLoaded: "Loaded Atlas-Hum.json (67 bytes)",
+      importedOk: (n) => `Imported ${n} gesture events and replaying`,
+      wavExported: "Exported 3-voice stereo choir WAV",
+    },
   },
   ja: {
     brandLead: "声道物理エンジン",
@@ -934,6 +1021,35 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     beatboxSeqTitle: "ステップシーケンサー",
     beatboxTempo: "テンポ",
     beatboxSwing: "スウィング",
+    playable: {
+      eyebrow: "PLAY THE VOICE · 演奏できる声",
+      title: "Play the Voice",
+      instruction: "ループ再生し、最後のロングトーン「back.」で M（閉唇ハミング）・O（円唇）・X（閉唇＋鼻閉鎖）を長押し。離すと元の音に戻り、次の周回で自動再現します。",
+      voiceLabel: "リード声道",
+      voiceMale: "男性 M",
+      voiceFemale: "女性 F",
+      playLoop: "▶ 「You came back.」をループ",
+      stopLoop: "■ 停止",
+      playChoir: "▶ 3 声部コーラス再現",
+      stopChoir: "■ コーラス停止",
+      rendering: "生成中…",
+      keysLabel: "ライブ演奏キー",
+      keyM: "閉唇ハミング",
+      keyO: "円唇・舌後退",
+      keyX: "閉唇＋鼻閉鎖",
+      lipsLabel: "唇間距離",
+      nasalLabel: "鼻咽腔",
+      open: "開",
+      shut: "閉",
+      loadSample: "67B サンプル読込",
+      clear: "クリア",
+      exportJson: "JSON 保存",
+      importJson: "JSON 読込",
+      exportWav: "3 声部 WAV 出力",
+      sampleLoaded: "Atlas-Hum.json（67 バイト）を読み込みました",
+      importedOk: (n) => `${n} 件のジェスチャーを読み込み、再生中です`,
+      wavExported: "3 声部ステレオ WAV を書き出しました",
+    },
   },
 };
 

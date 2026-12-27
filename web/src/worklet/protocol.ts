@@ -34,7 +34,7 @@ export type ToWorklet =
   | { type: "gate"; level: number }
   | { type: "telemetry"; enabled: boolean }
   /** gestures planned on the main thread with times relative to "now" (the worklet adds its clock) */
-  | { type: "schedule"; gestures: Gesture[]; segments: PlannedSegment[]; end: number; srcSpans?: number[][]; cavitySpans?: number[][]; id: number; replace: boolean; lead?: number }
+  | { type: "schedule"; gestures: Gesture[]; segments: PlannedSegment[]; end: number; srcSpans?: number[][]; cavitySpans?: number[][]; id: number; replace: boolean; lead?: number; ack?: number }
   | { type: "stopSpeech" }
   /** dedicated MessagePort directly from the Speak Web Worker */
   | { type: "speakPort"; port: MessagePort }
@@ -47,8 +47,8 @@ export type ToWorklet =
   | { type: "stopCall" }
   /** beatbox sequencer: any subset of its state */
   | { type: "beat"; steps?: (BeatStep | null)[]; bpm?: number; swing?: number; playing?: boolean; preset?: string | null }
-  /** end the open-ended gestures with this tag now (a sung note released) */
-  | { type: "release"; tag: number }
+  /** end the open-ended gestures with this tag now (a sung note or live playable action released) */
+  | { type: "release"; tag: number; ack?: number }
   /** play one beatbox sound as soon as the mouth can make it */
   | { type: "beatHit"; id: string; note?: number; accent?: number };
 
@@ -81,10 +81,20 @@ export interface CreatureTelemetryMessage {
   load: number;
 }
 
+export interface GestureAckMessage {
+  type: "gestureAck";
+  ack: number;
+  kind: "press" | "release";
+  tag?: number;
+  /** exact voice clock (s) on the audio thread when the press/release took effect */
+  clock: number;
+}
+
 export type FromWorklet =
   | { type: "ready"; sampleRate: number; body: BodyMix; nPh: number; nOr: number; creature: string }
   | TelemetryMessage
   | CreatureTelemetryMessage
   | PlannedMessage
+  | GestureAckMessage
   | { type: "speakStreamEnded"; streamId: number; planId: number; playedSamples: number }
   | { type: "error"; message: string };

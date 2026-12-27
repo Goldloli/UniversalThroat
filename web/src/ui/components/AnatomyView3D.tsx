@@ -384,15 +384,15 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
       if (!smoothA) {
         smoothA = { ...rawA };
       } else {
-        // Silky soft-tissue inertia: ultra-tight 18 ms while dragging, 42 ms organic glide during speech
-        const tau = dragHandle ? 0.018 : 0.042;
+        // Silky soft-tissue inertia: ultra-tight 16–18 ms for dragging or live Sing M/O/X articulation
+        const tau = dragHandle || st.mode === "sing" ? 0.016 : 0.042;
         const alpha = 1 - Math.exp(-Math.max(0.001, dt) / tau);
         for (const key of ARTIC_KEYS) {
           smoothA[key] += (rawA[key] - smoothA[key]) * alpha;
         }
       }
       const speechSt = useSpeech.getState();
-      const nasalOn = (speechSt.tuning.nasalOpen ?? 1) >= 0.5;
+      const nasalOn = st.mode !== "speak" || (speechSt.tuning.nasalOpen ?? 1) >= 0.5;
       const a = nasalOn ? smoothA : { ...smoothA, velum: 0 };
       // recording a clip: the head without the measurements
       const clean = !feed && recording.on;

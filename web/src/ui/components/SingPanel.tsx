@@ -15,7 +15,8 @@ import { Chip, Screen } from "./Screen.tsx";
 import { LangPick } from "./LangPick.tsx";
 import { EncoderPages } from "./Encoder.tsx";
 import { noteName } from "./VoiceControls.tsx";
-import type { InfoFn } from "./AnatomyView.tsx";
+import type { InfoFn, SlotsFn } from "./AnatomyView.tsx";
+import { PlayableVoiceCard } from "./PlayableVoiceCard.tsx";
 
 /** epilarynx narrowing for the singer's ring (measured: +3 to +12 dB at 2.4–3.6 kHz, adult male) */
 const RING = 0.85;
@@ -39,6 +40,13 @@ export const singInfo: InfoFn = (_m, _f, tele) => {
   out.push(useStore.getState().artic.epilarynx >= RING - 0.05 ? "Ring on" : "Ring off");
   return out;
 };
+
+/** Sing mode's real-time lip aperture & velopharyngeal port readouts under the face. */
+export const singSlots: SlotsFn = (_m, a, f) => [
+  { label: "Lips", value: a.lipAp <= 0.05 ? "Closed" : a.lipAp.toFixed(2), unit: a.lipAp <= 0.05 ? "" : "cm", color: V.pink },
+  { label: "Nasal port", value: f.velumPort > 0.02 ? "Open" : "Shut", unit: `${f.velumPort.toFixed(2)} cm²`, color: V.white },
+  { label: "Jaw", value: a.jaw.toFixed(2), unit: "cm", color: V.red },
+];
 
 function Lyrics() {
   const lyrics = useSing((s) => s.lyrics);
@@ -270,6 +278,8 @@ export function SingRight() {
   const next = useSing((s) => (s.playing ? null : (s.syllables[s.cursor]?.text ?? null)));
   return (
     <div className="right right-sing">
+      {/* Play the Voice: live M/O/X playable phrase, auto-replay, JSON & 3-voice Choir WAV */}
+      {!inPlugin && <PlayableVoiceCard />}
       {/* the plugin sings what the host plays: no tunes to sing or record */}
       {!inPlugin && <SingActions />}
       <Screen watch className="s-roll" title="Pitch">

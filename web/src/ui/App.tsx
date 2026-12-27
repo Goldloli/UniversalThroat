@@ -25,7 +25,7 @@ const BeatboxRight = lazy(() => import("./components/BeatboxPanel.tsx").then((m)
 const BeatOverlay = lazy(() => import("./components/BeatboxPanel.tsx").then((m) => ({ default: m.BeatOverlay })));
 
 // Lazily resolve face overlay callbacks for Sing and Beatbox once their chunks load
-let singFace: { info: typeof speechInfo; words: typeof speechWords } | null = null;
+let singFace: { info: typeof speechInfo; words: typeof speechWords; slots: typeof speechSlots } | null = null;
 let beatFace: { info: typeof speechInfo; slots: typeof speechSlots } | null = null;
 
 /** the show to play, from `?show=<id>` (a plain folder name under public/shows) */
@@ -185,7 +185,7 @@ function LeftScreen() {
   useEffect(() => {
     if (mode === "sing" && !singFace) {
       void import("./components/SingPanel.tsx").then((m) => {
-        singFace = { info: m.singInfo, words: m.singWords };
+        singFace = { info: m.singInfo, words: m.singWords, slots: m.singSlots };
         bump((n) => n + 1);
       });
     } else if (mode === "beatbox" && !beatFace) {
@@ -205,7 +205,7 @@ function LeftScreen() {
         ) : mode === "speak" ? (
           <Face slots={speechSlots} info={speechInfo} overlay={speechWords} />
         ) : mode === "sing" ? (
-          <Face info={singFace?.info} overlay={singFace?.words} />
+          <Face slots={singFace?.slots} info={singFace?.info} overlay={singFace?.words} />
         ) : mode === "beatbox" ? (
           <Face slots={beatFace?.slots} info={beatFace?.info} showFormants={false} />
         ) : (
