@@ -13,6 +13,7 @@
  */
 
 import type { CallKey, CreatureBodyProfile } from "../wasm/types.ts";
+import { matchClosestBreed } from "./creatureBreeds.ts";
 
 export type CloneSpeciesId = "wolf" | "cat" | "songbird";
 
@@ -39,6 +40,8 @@ export interface ExtractedAnimalClone {
     centroidHz: number;
     trimmedDurationSec: number;
     detectedRegime: string;
+    matchedBreedId: string;
+    matchedBreedConfidence: number;
   };
 }
 
@@ -60,10 +63,10 @@ interface SpeciesRef {
 
 const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
   // Calibrated directly against 48 kHz WASM pure-FDTD canonical renders
-  // via `bun tools/creature-clone-eval.ts` (zero-offset self-reconstruction baselines).
+  // via `bun tools/creature-clone-eval.ts` (widened pitch ranges for toy dogs & kittens).
   wolf: {
-    f0Min: 75,
-    f0Max: 1150,
+    f0Min: 50,
+    f0Max: 1800,
     nominalPitch: 360,
     nominalCentroid: 1720,
     nominalRough: 0.30,
@@ -74,8 +77,8 @@ const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
     pressureHi: 25.0,
   },
   cat: {
-    f0Min: 185,
-    f0Max: 1550,
+    f0Min: 170,
+    f0Max: 1850,
     nominalPitch: 685,
     nominalCentroid: 1833,
     nominalRough: 0.28,
@@ -117,9 +120,12 @@ export function speciesTimelineMeta(speciesId: CloneSpeciesId): {
 export function defaultCreatureBody(): CreatureBodyProfile {
   return {
     tractScale: 1.0,
+    muzzleRatio: 1.0,
     pitchScale: 1.0,
     brightnessDb: 0.0,
     roughnessBias: 0.0,
+    nasalBias: 0.0,
+    softness: 0.0,
     eqGainsDb: [0, 0, 0, 0, 0, 0],
   };
 }
@@ -195,7 +201,12 @@ function fftRadix2(re: Float32Array, im: Float32Array): void {
   }
 }
 
-/** YIN cumulative mean normalized difference pitch detector for mammals (75..1550 Hz). */
+/**
+ * YIN + Harmonic-Sum hybrid pitch detector for mammals (`wolf`/Dog 60..1800 Hz, `cat` 170..1850 Hz).
+ * Cross-checks candidate YIN minima (including octave/subharmonic multiples) against the frame's
+ * harmonic spectrum so rough dog barks do not drop to f0/3 ventricular rattle and cat meows do not
+ * lock onto the 2nd harmonic formant.
+ */
 function detectPitchYin(
   buf: Float32Array,
   offset: number,
@@ -203,13 +214,14 @@ function detectPitchYin(
   fs: number,
   fMin: number,
   fMax: number,
+  mag?: Float32Array,
+  nFft = 1024,
 ): { hz: number; voicing: number } {
   const maxLag = Math.min(winSize >> 1, Math.floor(fs / fMin));
   const minLag = Math.max(2, Math.floor(fs / fMax));
   if (maxLag <= minLag + 2 || offset + winSize > buf.length) {
     return { hz: 0, voicing: 0 };
   }
-  const diff = new Float32Array(maxLag + 1);
   const cmnd = new Float32Array(maxLag + 1);
   const half = winSize >> 1;
   let running = 0;
@@ -220,16 +232,13 @@ function detectPitchYin(
       const d = buf[offset + i] - buf[offset + i + tau];
       s += d * d;
     }
-    diff[tau] = s;
     running += s;
     cmnd[tau] = running > 1e-12 ? (s * tau) / running : 1;
   }
 
-  // Prefer a crisp fundamental dip (<0.12) while rejecting shallow harmonic/formant sub-dips
-  // when a deeper longer-period minimum exists within [minLag, maxLag].
-  let firstTau = -1;
-  let firstVal = 1.0;
-  let globTau = -1;
+  // Collect local minima of CMND inside [minLag, maxLag]
+  const cands: Array<{ tau: number; val: number }> = [];
+  let globTau = minLag;
   let globVal = 1.0;
   for (let tau = minLag; tau <= maxLag; tau++) {
     const v = cmnd[tau];
@@ -237,27 +246,65 @@ function detectPitchYin(
       globVal = v;
       globTau = tau;
     }
-    if (firstTau < 0 && v < 0.12) {
-      while (tau + 1 <= maxLag && cmnd[tau + 1] < cmnd[tau]) tau++;
-      firstTau = tau;
-      firstVal = cmnd[tau];
-      if (firstVal < globVal) {
-        globVal = firstVal;
-        globTau = firstTau;
-      }
+    if (tau > minLag && tau < maxLag && v <= cmnd[tau - 1] && v < cmnd[tau + 1] && v < 0.42) {
+      cands.push({ tau, val: v });
     }
   }
-  let bestTau = firstTau;
-  let bestVal = firstVal;
-  if (bestTau < 0 || (globTau > bestTau && globVal < bestVal * 0.62)) {
-    bestTau = globTau;
-    bestVal = globVal;
+  if (cands.length === 0) cands.push({ tau: globTau, val: globVal });
+
+  // Score candidates combining YIN periodicity (1 - cmnd) with spectral fundamental+harmonic support
+  // (lightly penalizes ultra-long subharmonic lags when a crisp shorter period already has strong F0 energy).
+  const binHz = fs / nFft;
+  const maxBin = mag ? mag.length - 1 : 0;
+  const specAt = (hz: number): number => {
+    if (!mag || hz <= 0) return 0;
+    const b = Math.round(hz / binHz);
+    if (b < 1 || b > maxBin) return 0;
+    return Math.max(mag[Math.max(1, b - 1)], mag[b], mag[Math.min(maxBin, b + 1)]);
+  };
+
+  let bestTau = globTau;
+  let bestVal = globVal;
+  let bestScore = -1e9;
+
+  // Normalize spectral peak in [fMin, min(fMax*2, 4500)]
+  let specPeak = 1e-8;
+  if (mag) {
+    const b0 = Math.max(1, Math.floor(fMin / binHz));
+    const b1 = Math.min(maxBin, Math.ceil(Math.min(fMax * 2, 4500) / binHz));
+    for (let b = b0; b <= b1; b++) if (mag[b] > specPeak) specPeak = mag[b];
   }
+
+  for (const c of cands) {
+    const hz = fs / c.tau;
+    const yinScore = 1.0 - c.val;
+    let harmScore = 0;
+    if (mag) {
+      const e1 = specAt(hz) / specPeak;
+      const e2 = specAt(hz * 2) / specPeak;
+      const e3 = specAt(hz * 3) / specPeak;
+      // Reward candidates whose own fundamental e1 is genuinely present (rejects f0/2 or f0/3 ghost subharmonics!)
+      // and penalize candidates whose half-frequency f0/2 has real fundamental energy OR a clean 2*tau YIN dip
+      // (rejects 2x harmonic lock-on on strong feline formants).
+      const eHalf = hz * 0.5 >= fMin ? specAt(hz * 0.5) / specPeak : 0;
+      const tau2 = c.tau * 2;
+      const yinAt2 = tau2 <= maxLag ? cmnd[tau2] : 1.0;
+      const octavePenalty =
+        eHalf > 0.16 && (eHalf > e1 * 0.25 || yinAt2 < c.val + 0.12) ? 0.55 * Math.max(eHalf, 0.45) : 0;
+      harmScore = 0.55 * e1 + 0.30 * e2 + 0.15 * e3 - octavePenalty;
+    }
+    const score = yinScore * 1.15 + harmScore * 0.85;
+    if (score > bestScore) {
+      bestScore = score;
+      bestTau = c.tau;
+      bestVal = c.val;
+    }
+  }
+
   if (bestTau <= minLag || bestTau >= maxLag) {
     const hz = bestTau > 0 ? fs / bestTau : 0;
     return { hz, voicing: clamp(1 - bestVal, 0, 1) };
   }
-  // Parabolic interpolation around bestTau
   const y0 = cmnd[bestTau - 1];
   const y1 = cmnd[bestTau];
   const y2 = cmnd[bestTau + 1];
@@ -597,7 +644,7 @@ export function extractAnimalClone(
       fVoicing[fi] = sp.voicing;
       fBiphonic[fi] = sp.biphonic;
     } else {
-      const yp = detectPitchYin(x, s0, Math.min(nFft, x.length - s0), fs, ref.f0Min, ref.f0Max);
+      const yp = detectPitchYin(x, s0, Math.min(nFft, x.length - s0), fs, ref.f0Min, ref.f0Max, mag, nFft);
       fPitch[fi] = yp.hz;
       fVoicing[fi] = yp.voicing;
     }
@@ -689,10 +736,8 @@ export function extractAnimalClone(
     }
   }
 
-  // ── 1. Estimate Static CreatureBodyProfile ──────────────────────────────────────────────
-  const tractScale = roundN(clamp(Math.pow(ref.nominalCentroid / Math.max(200, medianCentroid), 0.62), 0.52, 1.45), 3);
-  const pitchScale = roundN(clamp(medianF0 / ref.nominalPitch, 0.50, 1.90), 3);
-
+  // ── 1. Estimate Static CreatureBodyProfile (with breed-level anatomy & glottal cues) ────
+  // Widened to cover toy dogs (0.40) through giant breeds (1.48) and kittens through Maine Coons.
   const ltasDb = [0, 0, 0, 0, 0, 0];
   if (ltasWeightSum > 0) {
     let avgDb = 0;
@@ -707,7 +752,49 @@ export function extractAnimalClone(
   const rawDiff = ltasDb.map((v, bi) => v - ref.nominalLtas[bi]);
   const hiMean = (rawDiff[3] + rawDiff[4] + rawDiff[5]) / 3;
   const loMean = (rawDiff[0] + rawDiff[1] + rawDiff[2]) / 3;
-  const brightnessDb = roundN(clamp((hiMean - loMean) * 0.22, -4.5, 4.5), 2);
+  const tiltDiff = hiMean - loMean;
+
+  // Combine spectral centroid ratio with in-band formant LTAS balance (excluding sub-F0 band[0] on cats
+  // so pure-FDTD vs Bio-Cavity sub-220 Hz noise floor never biases feline body size).
+  const centRatio = ref.nominalCentroid / Math.max(200, medianCentroid);
+  const lowEndShift =
+    speciesId === "cat"
+      ? (rawDiff[1] + 0.5 * rawDiff[2] - rawDiff[3] - 0.5 * rawDiff[4]) * 0.010
+      : (rawDiff[0] + rawDiff[1] - rawDiff[3] - rawDiff[4]) * 0.012;
+  // On canines, barks/growls naturally sit ~1 octave lower (~255 Hz) than long melodic howls (~495 Hz).
+  const isCanineBark = speciesId === "wolf" && (duration < 1.25 || meanRough > 0.34);
+  const effNominalPitch =
+    speciesId === "wolf" ? (isCanineBark ? 255 : 495) : ref.nominalPitch;
+  const pitchScale = roundN(clamp(medianF0 / effNominalPitch, 0.45, 2.15), 3);
+  // Gently anchor tractScale with pitch-consistent allometry when centroid alone is boosted by flat-face F2
+  const rawTract = Math.pow(centRatio, 0.72) * Math.exp(clamp(lowEndShift, -0.30, 0.30));
+  const tractScale = roundN(clamp(rawTract, 0.40, 1.48), 3);
+
+  // Muzzle ratio (short-snout brachycephalic vs long-snout): mid-upper F2/F3 vs pharyngeal F1 contrast
+  const f2VsF1 =
+    speciesId === "cat"
+      ? rawDiff[3] - rawDiff[1] * 0.75
+      : rawDiff[2] + 0.5 * rawDiff[3] - (rawDiff[0] + rawDiff[1]) * 0.55;
+  const muzzleRatio =
+    speciesId === "songbird"
+      ? 1.0
+      : roundN(clamp(1.0 - f2VsF1 * 0.014, 0.65, 1.25), 3);
+
+  // Nasal resonance bias (Siamese reedy 0.9–3.3 kHz prominence & Shiba/Husky nasal whine)
+  const nasalProminence = (rawDiff[2] + rawDiff[3]) * 0.5 - rawDiff[1] * 0.6;
+  const nasalBias =
+    speciesId === "songbird"
+      ? 0.0
+      : roundN(clamp(nasalProminence * 0.014, -0.20, 0.48), 3);
+
+  // Vocal-fold softness (steep HF harmonic rolloff -> velvety Ragdoll/British Shorthair; rich HF -> reedy Siamese/Shepherd)
+  const hfRoll = (rawDiff[1] + rawDiff[2]) * 0.5 - (rawDiff[4] + rawDiff[5]) * 0.5;
+  const softness =
+    speciesId === "songbird"
+      ? 0.0
+      : roundN(clamp(hfRoll * 0.016, -0.32, 0.38), 3);
+
+  const brightnessDb = roundN(clamp(tiltDiff * 0.22, -4.5, 4.5), 2);
   // Approximate zero-mean shelf response across the 6 bands (120, 350, 900, 2200, 4800, 8500 Hz)
   const shelfShape = [-0.45, -0.40, -0.20, 0.15, 0.42, 0.48];
   const eqGainsDb: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
@@ -716,17 +803,21 @@ export function extractAnimalClone(
     eqGainsDb[bi] = roundN(clamp(residual * 0.36, -4.0, 4.0), 2);
   }
   const roughnessBias = roundN(
-    speciesId === "cat" ? 0 : clamp((meanRough - ref.nominalRough) * 0.55, -0.25, 0.30),
+    speciesId === "cat" ? 0 : clamp((meanRough - ref.nominalRough) * 0.55, -0.25, 0.32),
     3,
   );
 
   const body: CreatureBodyProfile = {
     tractScale,
+    muzzleRatio,
     pitchScale,
     brightnessDb,
     roughnessBias,
+    nasalBias,
+    softness,
     eqGainsDb,
   };
+  const matched = matchClosestBreed(speciesId, body);
 
   // ── 2. Build Dense Time-Varying Parameter Frames → Simplify to Editable CallKey[] ───────
   const dense: DenseFrame[] = [];
@@ -743,7 +834,8 @@ export function extractAnimalClone(
       const rough = clamp(0.05 + 0.78 * clamp(1 - voic + 0.35 * flat, 0, 1), 0.04, 0.92);
       const tongue = clamp(0.15 + 0.72 * clamp((cent - 700) / 1800, 0, 1), 0.08, 0.92);
       const nasal = clamp(0.08 + 0.42 * (1 - rough) * clamp((p - 420) / 550, 0, 1), 0.04, 0.65);
-      const pressure = ref.pressureLo + (ref.pressureHi - ref.pressureLo) * g;
+      const pHi = isCanineBark ? ref.pressureHi : 18.2;
+      const pressure = ref.pressureLo + (pHi - ref.pressureLo) * g;
       dense.push({
         t,
         gate: g,
@@ -883,6 +975,8 @@ export function extractAnimalClone(
       centroidHz: roundN(medianCentroid, 0),
       trimmedDurationSec: roundN(duration, 2),
       detectedRegime,
+      matchedBreedId: matched.breed.id,
+      matchedBreedConfidence: matched.confidence,
     },
   };
 }

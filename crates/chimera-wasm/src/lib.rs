@@ -1015,6 +1015,15 @@ pub unsafe extern "C" fn engine_set_creature_body(h: *mut Handle, ptr: *const u8
         Err(e) => return api::set_result(Err(format!("bad creature body profile: {e}"))),
     };
     h.engine.set_creature_body(profile);
+    if let Some(c) = h.engine.creature() {
+        let mut t = c.new_telemetry();
+        h.engine.creature_telemetry(&mut t);
+        let tubes: Vec<_> = t.tubes.iter().map(|tb| serde_json::json!({ "name": tb.name, "n": tb.areas.len() })).collect();
+        let n = 4 + t.params.len() + t.tubes.iter().map(|tb| 2 * tb.areas.len()).sum::<usize>() + t.source.len();
+        h.ctele_block = Vec::with_capacity(n);
+        h.ctele = Some(t);
+        return api::set_result(Ok(serde_json::json!({ "ok": true, "tubes": tubes })));
+    }
     api::set_result(Ok(serde_json::json!({ "ok": true })))
 }
 

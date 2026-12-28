@@ -65,9 +65,12 @@ function clonePackObj(p: CreatureClonePack): CreatureClonePack {
     createdAt: p.createdAt,
     body: {
       tractScale: p.body.tractScale,
+      muzzleRatio: p.body.muzzleRatio ?? 1.0,
       pitchScale: p.body.pitchScale,
       brightnessDb: p.body.brightnessDb,
       roughnessBias: p.body.roughnessBias,
+      nasalBias: p.body.nasalBias ?? 0.0,
+      softness: p.body.softness ?? 0.0,
       eqGainsDb: [...p.body.eqGainsDb] as [number, number, number, number, number, number],
     },
     call: {

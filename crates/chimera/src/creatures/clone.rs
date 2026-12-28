@@ -25,14 +25,20 @@ fn finite_clamp(v: f64, lo: f64, hi: f64, fallback: f64) -> f64 {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CreatureBodyProfile {
-    /// Physical airway tube-length scale (`1.0` = species default; `<1` smaller body/muzzle, `>1` larger).
+    /// Physical airway tube-length scale (`1.0` = species default; `0.36..0.75` toy/small breeds, `1.1..1.65` giant breeds).
     pub tract_scale: f64,
+    /// Oral/nasal muzzle length ratio relative to pharynx (`1.0` = default; `<1` short-snout brachycephalic like Bulldog/Persian, `>1` long-snout like Husky/Siamese).
+    pub muzzle_ratio: f64,
     /// Pitch register multiplier applied to `ParamRole::Pitch` parameters (`1.0` = species default).
     pub pitch_scale: f64,
     /// High-shelf spectral brightness tilt at 1.8 kHz in dB (`-6..+6`).
     pub brightness_db: f64,
-    /// Additive bias on the species' texture/roughness parameter (`rough` / `drive` / `hiss`, `-0.5..+0.5`).
+    /// Additive bias on the species' texture/roughness parameter (`rough` / `drive`, `-0.5..+0.5`).
     pub roughness_bias: f64,
+    /// Additive bias on nasal velum coupling (`-0.4..+0.6`; positive for Siamese/Oriental cats and Shiba/Husky whines).
+    pub nasal_bias: f64,
+    /// Vocal-fold closure softness (`-0.4..+0.45`; positive = silky/velvety Ragdoll & British Shorthair, negative = sharp/reedy Siamese & Shepherd).
+    pub softness: f64,
     /// Bounded 6-band minimum-phase EQ gains in dB (`-5..+5` per band).
     pub eq_gains_db: [f64; 6],
 }
@@ -41,9 +47,12 @@ impl Default for CreatureBodyProfile {
     fn default() -> Self {
         Self {
             tract_scale: 1.0,
+            muzzle_ratio: 1.0,
             pitch_scale: 1.0,
             brightness_db: 0.0,
             roughness_bias: 0.0,
+            nasal_bias: 0.0,
+            softness: 0.0,
             eq_gains_db: [0.0; 6],
         }
     }
@@ -56,19 +65,25 @@ impl CreatureBodyProfile {
             eq[i] = finite_clamp(self.eq_gains_db[i], -5.0, 5.0, 0.0);
         }
         Self {
-            tract_scale: finite_clamp(self.tract_scale, 0.45, 1.65, 1.0),
+            tract_scale: finite_clamp(self.tract_scale, 0.36, 1.65, 1.0),
+            muzzle_ratio: finite_clamp(self.muzzle_ratio, 0.58, 1.30, 1.0),
             pitch_scale: finite_clamp(self.pitch_scale, 0.40, 2.50, 1.0),
             brightness_db: finite_clamp(self.brightness_db, -6.0, 6.0, 0.0),
             roughness_bias: finite_clamp(self.roughness_bias, -0.50, 0.50, 0.0),
+            nasal_bias: finite_clamp(self.nasal_bias, -0.40, 0.60, 0.0),
+            softness: finite_clamp(self.softness, -0.40, 0.45, 0.0),
             eq_gains_db: eq,
         }
     }
 
     pub fn is_default(&self) -> bool {
         (self.tract_scale - 1.0).abs() <= 1e-6
+            && (self.muzzle_ratio - 1.0).abs() <= 1e-6
             && (self.pitch_scale - 1.0).abs() <= 1e-6
             && self.brightness_db.abs() <= 1e-3
             && self.roughness_bias.abs() <= 1e-6
+            && self.nasal_bias.abs() <= 1e-6
+            && self.softness.abs() <= 1e-6
             && self.eq_gains_db.iter().all(|g| g.abs() <= 1e-3)
     }
 }

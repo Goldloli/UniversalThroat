@@ -545,14 +545,20 @@ export interface CallDef {
 
 /** Individual animal body & timbre cloning overrides (mirrors Rust `CreatureBodyProfile`). */
 export interface CreatureBodyProfile {
-  /** Physical airway tube-length scale (1.0 = species default; <1 smaller, >1 larger). */
+  /** Physical airway tube-length scale (1.0 = species default; 0.36..0.75 small breeds, 1.1..1.65 giant breeds). */
   tractScale: number;
+  /** Oral/nasal muzzle ratio relative to pharynx (1.0 = default; <1 flat-face Bulldog/Persian, >1 Husky/Siamese). */
+  muzzleRatio?: number;
   /** Pitch register multiplier applied to `ParamRole::Pitch` params (1.0 = species default). */
   pitchScale: number;
   /** High-shelf spectral brightness tilt at 1.8 kHz in dB (-6..+6). */
   brightnessDb: number;
   /** Additive bias on species texture/roughness param (-0.5..+0.5). */
   roughnessBias: number;
+  /** Additive bias on nasal velum coupling (-0.4..+0.6; positive for Siamese cats / Shiba whines). */
+  nasalBias?: number;
+  /** Vocal-fold closure softness (-0.4..+0.45; positive silky Ragdoll/British Shorthair, negative reedy Siamese/Shepherd). */
+  softness?: number;
   /** Bounded 6-band minimum-phase EQ gains in dB (-5..+5 at 120, 350, 900, 2200, 4800, 8500 Hz). */
   eqGainsDb: [number, number, number, number, number, number];
 }

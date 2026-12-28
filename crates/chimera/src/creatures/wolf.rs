@@ -9,7 +9,7 @@ use super::build::{CMH2O, fill_areas};
 use super::mammal::{MammalAirway, MammalSpec, mammal_airway};
 use super::types::{CallDef, CallKey, CreatureDef, CreatureGroup, CreatureSim, Curve, GateTimes, ParamDef};
 use crate::airway::network::{AirwayNetwork, NoiseSpec, Tube, tiny};
-use crate::math::{PI, Rng, clamp, exp, js_max, js_min, sin, sqrt};
+use crate::math::{PI, Rng, clamp, exp, js_max, js_min, pow, sin, sqrt};
 use crate::physics::WallParams;
 
 const PITCH: usize = 0;
@@ -34,17 +34,46 @@ pub struct Wolf {
     nasal_rad: usize,
     rng: Rng,
     breath_sm: f64,
+    /// Allometric cross-section scale (`1.0` for default grey wolf; `<1` toy/small dogs, `>1` giant hounds).
+    area_scale: f64,
+    /// Individual vocal-fold softness (`-0.4..+0.45`; 0 = default).
+    softness: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
+    create_scaled(fs, 1.0, 1.0)
+}
+
+/// Build an anatomically scaled canine airway (toy Chihuahua `0.42` through giant Mastiff `1.35`,
+/// with brachycephalic `<1` to dolichocephalic `>1` muzzle ratio). Exact default when `1.0 / 1.0`.
+pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box<dyn CreatureSim> {
+    let is_default = (tract_scale - 1.0).abs() <= 1e-6 && (muzzle_ratio - 1.0).abs() <= 1e-6;
+    let s = clamp(tract_scale, 0.36, 1.65);
+    let mr = clamp(muzzle_ratio, 0.58, 1.30);
+    let a_sc = if is_default { 1.0 } else { pow(s, 1.35) };
+    let wall = if is_default {
+        WALL_CANINE
+    } else {
+        let w_sc = pow(s, 0.65);
+        WallParams {
+            mass: WALL_CANINE.mass * w_sc,
+            resistance: WALL_CANINE.resistance * pow(s, -0.20),
+            stiffness: WALL_CANINE.stiffness * pow(s, -0.35),
+        }
+    };
+    let trach_len = if is_default { 21.0 } else { js_max(4.5, 21.0 * s) };
+    let phar_len = if is_default { 11.5 } else { js_max(2.6, 11.5 * s) };
+    let oral_len = if is_default { 15.5 } else { js_max(2.6, 15.5 * s * mr) };
+    let nasal_len = if is_default { 14.5 } else { js_max(2.6, 14.5 * s * (0.45 + 0.55 * mr)) };
+
     let mut a = mammal_airway(
         fs,
         MammalSpec {
-            trachea: (21.0, 3.3),
-            pharynx: (11.5, 3.1),
-            oral: (15.5, 3.6),
-            nasal: Some((14.5, 1.45)),
-            wall: Some(WALL_CANINE),
+            trachea: (trach_len, 3.3 * a_sc),
+            pharynx: (phar_len, 3.1 * a_sc),
+            oral: (oral_len, 3.6 * a_sc),
+            nasal: Some((nasal_len, 1.45 * a_sc)),
+            wall: Some(wall),
             wall_radiation: Some(0.45),
             coarse: None,
             nasal_radiates: None,
@@ -56,8 +85,8 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
     let nasal_rad = a.nasal_rad.expect("wolf has nasal radiation");
     a.net.set_flanagan_rad_out(true);
     a.net.set_lip_radiation(a.oral_rad, 1.15);
-    a.net.set_lip_radiation_baffle(1.25);
-    a.net.set_nose_radiation(nasal_rad, 1.0, 2200.0);
+    a.net.set_lip_radiation_baffle(if is_default { 1.25 } else { clamp(1.25 * pow(s, 0.45), 0.72, 1.55) });
+    a.net.set_nose_radiation(nasal_rad, 1.0, if is_default { 2200.0 } else { clamp(2200.0 / pow(s, 0.45), 1600.0, 3600.0) });
 
     let mut folds = AsymTwoMassGlottis::new(fs, 0xA01F_2026);
     folds.params.p_ref_cmh2o = 11.0;
@@ -69,7 +98,17 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
     folds.params.dp_pitch_couple = 0.14;
 
     let tubes = vec![("trachea", a.trachea), ("pharynx", a.pharynx), ("oral", a.oral), ("nasal", nasal)];
-    Box::new(Wolf { a, folds, tubes, velum, nasal_rad, rng: Rng::new(0xA01F_7711), breath_sm: 0.0 })
+    Box::new(Wolf {
+        a,
+        folds,
+        tubes,
+        velum,
+        nasal_rad,
+        rng: Rng::new(0xA01F_7711),
+        breath_sm: 0.0,
+        area_scale: a_sc,
+        softness: 0.0,
+    })
 }
 
 impl CreatureSim for Wolf {
@@ -84,6 +123,9 @@ impl CreatureSim for Wolf {
     }
     fn gain(&self) -> f64 {
         9.0e-8
+    }
+    fn set_body_softness(&mut self, softness: f64) {
+        self.softness = clamp(softness, -0.40, 0.45);
     }
     fn dc_block_hz(&self) -> f64 {
         10.0
@@ -101,20 +143,23 @@ impl CreatureSim for Wolf {
         let p_wob = 1.0 + (0.06 + 0.09 * rough) * clamp(self.breath_sm, -2.0, 2.0);
         a.net.set_fixed_pressure(a.lungs, p[PRESSURE] * CMH2O * gate * clamp(p_wob, 0.65, 1.38));
 
+        let a_sc = self.area_scale;
+        let soft = self.softness;
+        let scaled = (a_sc - 1.0).abs() > 1e-6;
         let f = &mut self.folds.params;
         f.f0 = p[PITCH] * (1.0 + (0.010 + 0.020 * rough) * clamp(self.breath_sm, -1.8, 1.8));
-        f.area_scale = 0.46 + 0.16 * rough;
-        f.abduction = 0.010;
-        f.chink = 0.015 * (1.0 - 0.5 * rough);
+        f.area_scale = (0.46 + 0.16 * rough) * a_sc;
+        f.abduction = 0.010 * a_sc;
+        f.chink = (0.015 * (1.0 - 0.5 * rough) + 0.014 * js_max(0.0, soft)) * a_sc;
         // Rich, brassy-warm vocal harmonics on howl (1.5-4 kHz presence, never a dark ocarina!); fierce snapping bark & snarl!
-        f.asymmetry = clamp(0.08 + 0.88 * rough + 0.07 * self.breath_sm, 0.0, 1.0);
+        f.asymmetry = clamp(0.08 + 0.88 * rough + 0.07 * self.breath_sm - 0.12 * soft, 0.0, 1.0);
         f.ventricular = 0.78 * rough * rough;
-        f.damp = 0.80 - 0.24 * rough;
-        f.a0_rest = 0.30 - 0.10 * rough;
+        f.damp = clamp((0.80 - 0.24 * rough) * (1.0 + 0.42 * soft), 0.42, 1.65);
+        f.a0_rest = clamp(0.30 - 0.10 * rough + 0.08 * soft, 0.16, 0.52);
         f.conv_ratio = 0.66 - 0.08 * rough;
         f.zipper_frac = 0.062 - 0.044 * rough;
-        f.return_frac = 0.055 - 0.038 * rough;
-        f.fillet = 0.022 - 0.015 * rough;
+        f.return_frac = clamp(0.055 - 0.038 * rough + 0.045 * soft, 0.014, 0.20);
+        f.fillet = clamp(0.022 - 0.015 * rough + 0.022 * soft, 0.006, 0.09);
         f.flutter = 0.085 + 0.12 * rough;
         f.drift_depth = 0.022 + 0.022 * rough;
         f.turb_jitter = 0.035 + 0.085 * rough;
@@ -122,7 +167,7 @@ impl CreatureSim for Wolf {
         // Pharyngeal cavity widens subtly on rounded "oo" howls & deep chest growls
         let ph_areas = fill_areas(
             a.pharynx,
-            |u| 2.3 + (1.5 - 0.8 * tongue + 0.8 * rough) * sin(PI * u),
+            |u| (2.3 + (1.5 - 0.8 * tongue + 0.8 * rough) * sin(PI * u)) * a_sc,
             &mut a.phar_area,
         );
         a.net.set_tube_targets(a.pharynx, ph_areas, None, None);
@@ -132,14 +177,15 @@ impl CreatureSim for Wolf {
         let or_areas = fill_areas(
             a.oral,
             |u| {
-                if u > 0.80 {
+                let raw = if u > 0.80 {
                     0.35 + 7.2 * mouth * mouth
                 } else {
                     let hump = sin(PI * u);
                     let oo_bulb = 2.6 + 1.5 * hump; // resonant mid-muzzle behind rounded lips
                     let aa_open = 1.8 + 3.0 * u;
                     oo_bulb * (1.0 - tongue) + aa_open * tongue
-                }
+                };
+                raw * a_sc
             },
             &mut a.oral_area,
         );
@@ -148,8 +194,9 @@ impl CreatureSim for Wolf {
         // Increase throat/chest wall radiation during deep growls for menacing low-end presence
         a.net.set_tube_wall_radiation(a.pharynx, 0.42 + 0.42 * rough);
         a.net.set_tube_wall_radiation(a.oral, 0.32 + 0.32 * rough);
-        a.net.set_nose_radiation(self.nasal_rad, 1.0, 2400.0 + 800.0 * p[NASAL]);
-        a.net.set_port_target(self.velum, 0.03 + 1.45 * p[NASAL]);
+        let nose_cut = if scaled { clamp((2400.0 + 800.0 * p[NASAL]) / pow(a_sc, 0.30), 1800.0, 4200.0) } else { 2400.0 + 800.0 * p[NASAL] };
+        a.net.set_nose_radiation(self.nasal_rad, 1.0, nose_cut);
+        a.net.set_port_target(self.velum, (0.03 + 1.45 * p[NASAL]) * a_sc);
 
         // 4-pole Kolmogorov turbulence: airy breath on howl/whine, explosive snarl/bark air on bark & growl
         let glot_n = 4.6e-6 + 1.35e-5 * rough;

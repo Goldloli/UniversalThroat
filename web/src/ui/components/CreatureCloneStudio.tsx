@@ -20,6 +20,7 @@ import {
   speciesTimelineMeta,
   type CloneSpeciesId,
 } from "../creatureCloneDsp.ts";
+import { breedById, breedsForSpecies, type BreedPreset } from "../creatureBreeds.ts";
 import {
   deleteCreatureClone,
   listCreatureClones,
@@ -51,10 +52,15 @@ interface CloneUiCopy {
   curveLabel: string;
   tracks: { pitch: string; gate: string; mouth: string; gape: string; rough: string; vowel: string; drive: string };
   bodyTitle: string;
+  breedsTitle: string;
+  matchedBreedPrefix: string;
   tractScale: string;
+  muzzleRatio: string;
   pitchScale: string;
   brightness: string;
   roughness: string;
+  nasalBias: string;
+  softness: string;
   eqLabel: string;
   resetBody: string;
   deleteClone: string;
@@ -99,10 +105,15 @@ const COPY: Record<UiLang, CloneUiCopy> = {
       drive: "张力 Drive",
     },
     bodyTitle: "个体物理声道微调（实时生效）",
+    breedsTitle: "主流品种预设（点击即试听 · 键盘同步）",
+    matchedBreedPrefix: "最接近品种",
     tractScale: "体型 / 声道长度",
+    muzzleRatio: "吻部比例（扁脸↔长吻）",
     pitchScale: "音域中心",
     brightness: "明亮度",
     roughness: "沙哑 / 粗糙度",
+    nasalBias: "鼻音共鸣",
+    softness: "声带柔度（锐利↔软糯）",
     eqLabel: "6 段个体共鸣残差 (±5 dB)",
     resetBody: "重置音色",
     deleteClone: "删除克隆",
@@ -145,10 +156,15 @@ const COPY: Record<UiLang, CloneUiCopy> = {
       drive: "Drive",
     },
     bodyTitle: "Individual Body Sculpting (Live)",
+    breedsTitle: "Mainstream Breeds (Click to Audition)",
+    matchedBreedPrefix: "Closest breed",
     tractScale: "Body / Tract Size",
+    muzzleRatio: "Muzzle (Flat ↔ Long)",
     pitchScale: "Pitch Register",
     brightness: "Brightness",
     roughness: "Roughness",
+    nasalBias: "Nasal Resonance",
+    softness: "Fold Softness",
     eqLabel: "6-Band Timbre Residual (±5 dB)",
     resetBody: "Reset Body",
     deleteClone: "Delete Clone",
@@ -191,10 +207,15 @@ const COPY: Record<UiLang, CloneUiCopy> = {
       drive: "ドライブ Drive",
     },
     bodyTitle: "個体声道の微調整（リアルタイム）",
+    breedsTitle: "主要品種プリセット（クリックで試聴）",
+    matchedBreedPrefix: "近い品種",
     tractScale: "体格 / 声道長",
+    muzzleRatio: "マズル比（短頭↔長頭）",
     pitchScale: "音域中心",
     brightness: "明るさ",
     roughness: "かすれ / 粗さ",
+    nasalBias: "鼻音共鳴",
+    softness: "声帯の柔らかさ",
     eqLabel: "6バンド個体共鳴補正 (±5 dB)",
     resetBody: "初期化",
     deleteClone: "削除",
@@ -256,21 +277,22 @@ async function decodeBlobToPcm(blob: Blob): Promise<{ samples: Float32Array; sam
   }
 }
 
-/** Build a ready-to-edit clone pack from a species' built-in call (bark / meow / flute). */
-function createTemplatePack(speciesId: CloneSpeciesId, name: string): CreatureClonePack {
+/** Build a ready-to-edit clone pack from a species' built-in call or selected breed preset. */
+function createTemplatePack(speciesId: CloneSpeciesId, name: string, breed?: BreedPreset): CreatureClonePack {
   const def = creatureById(speciesId);
-  const preferredCall = speciesId === "wolf" ? "bark" : speciesId === "cat" ? "meow" : "chirps";
+  const preferredCall = breed?.showcaseCall ?? (speciesId === "wolf" ? "bark" : speciesId === "cat" ? "meow" : "chirps");
   const builtIn = def?.calls.find((c) => c.id === preferredCall) ?? def?.calls[0];
   const rawKeys = builtIn?.keys ?? [];
   const meta = speciesTimelineMeta(speciesId);
+  const pMul = breed ? breed.body.pitchScale : speciesId === "wolf" ? 1.22 : 1.0;
   // Ensure every key carries gate, pitch, primary & secondary so all visual tracks are draggable
   let curGate = 0;
-  let curPitch = builtIn?.pitchRef ?? (speciesId === "wolf" ? 280 : speciesId === "cat" ? 640 : 2800);
+  let curPitch = (builtIn?.pitchRef ?? (speciesId === "wolf" ? 280 : speciesId === "cat" ? 640 : 2800)) * pMul;
   let curPrim = 0.5;
   let curSec = 0.35;
   const keys: CallKey[] = rawKeys.slice(0, 24).map((k, idx) => {
     if (k.v.gate !== undefined) curGate = k.v.gate;
-    if (k.v.pitch !== undefined) curPitch = k.v.pitch;
+    if (k.v.pitch !== undefined) curPitch = clamp(k.v.pitch * pMul, meta.f0Min, meta.f0Max);
     if (k.v[meta.primaryParam] !== undefined) curPrim = k.v[meta.primaryParam];
     if (k.v[meta.secondaryParam] !== undefined) curSec = k.v[meta.secondaryParam];
     return {
@@ -287,13 +309,20 @@ function createTemplatePack(speciesId: CloneSpeciesId, name: string): CreatureCl
   });
   const dur = keys.length > 0 ? Math.max(0.2, keys[keys.length - 1].t) : 0.8;
   const id = `cc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-  const body = defaultCreatureBody();
-  if (speciesId === "wolf") {
-    // Dog-sized template: slightly shorter muzzle & livelier register than timber wolf
-    body.tractScale = 0.72;
-    body.pitchScale = 1.22;
-    body.brightnessDb = 1.2;
-  }
+  const body: CreatureBodyProfile = breed
+    ? {
+        ...breed.body,
+        eqGainsDb: [...breed.body.eqGainsDb] as [number, number, number, number, number, number],
+      }
+    : (() => {
+        const b = defaultCreatureBody();
+        if (speciesId === "wolf") {
+          b.tractScale = 0.72;
+          b.pitchScale = 1.22;
+          b.brightnessDb = 1.2;
+        }
+        return b;
+      })();
   return {
     id,
     name,
@@ -303,7 +332,7 @@ function createTemplatePack(speciesId: CloneSpeciesId, name: string): CreatureCl
     call: {
       id: `clone:${id}`,
       name,
-      pitchRef: builtIn?.pitchRef ?? curPitch,
+      pitchRef: roundN((builtIn?.pitchRef ?? curPitch) * pMul, 1),
       duration: dur,
       keys,
     },
@@ -668,10 +697,12 @@ export function CreatureCloneStudio() {
   const creature = useStore((s) => s.creature);
   const setCreature = useStore((s) => s.setCreature);
   const setCreatureBody = useStore((s) => s.setCreatureBody);
+  const playCall = useStore((s) => s.playCall);
   const playCustomCall = useStore((s) => s.playCustomCall);
   const live = useLiveCreature(creature);
 
   const [species, setSpecies] = useState<CloneSpeciesId>(() => (isCloneSpecies(creature) ? creature : "cat"));
+  const [selectedBreedId, setSelectedBreedId] = useState<string | null>(null);
   const [packs, setPacks] = useState<CreatureClonePack[]>([]);
   const [activePackId, setActivePackId] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
@@ -765,9 +796,14 @@ export function CreatureCloneStudio() {
       await saveCreatureClone(pack);
       setPacks((prev) => [pack, ...prev.filter((p) => p.id !== pack.id)]);
       setNameInput("");
+      const mb = breedById(res.diagnostics.matchedBreedId);
+      const mbStr = mb
+        ? ` · ${copy.matchedBreedPrefix}: ${mb.name[uiLang]} (${Math.round(res.diagnostics.matchedBreedConfidence * 100)}%)`
+        : "";
       setDiagText(
-        `${res.diagnostics.detectedRegime} · F0 ${Math.round(res.diagnostics.medianF0Hz)} Hz · ${res.diagnostics.trimmedDurationSec}s · ${res.call.keys.length} pts`,
+        `${res.diagnostics.detectedRegime} · F0 ${Math.round(res.diagnostics.medianF0Hz)} Hz · ${res.diagnostics.trimmedDurationSec}s${mbStr}`,
       );
+      setSelectedBreedId(res.diagnostics.matchedBreedId);
       activatePack(pack);
       // Audition immediately
       playCustomCall(pack.call);
@@ -842,14 +878,32 @@ export function CreatureCloneStudio() {
   };
 
   const handleNewTemplate = async () => {
-    const label = nameInput.trim() || `${copy.species[species].label} #${packs.length + 1}`;
-    const pack = createTemplatePack(species, label);
+    const breed = selectedBreedId ? breedById(selectedBreedId) : undefined;
+    const validBreed = breed && breed.speciesId === species ? breed : undefined;
+    const label = nameInput.trim() || (validBreed ? validBreed.name[uiLang] : `${copy.species[species].label} #${packs.length + 1}`);
+    const pack = createTemplatePack(species, label, validBreed);
     await saveCreatureClone(pack);
     setPacks((prev) => [pack, ...prev]);
     setNameInput("");
     setDiagText(null);
     activatePack(pack);
     playCustomCall(pack.call);
+  };
+
+  const handleSelectBreed = (breed: BreedPreset) => {
+    setSelectedBreedId(breed.id);
+    setSpecies(breed.speciesId);
+    if (creature !== breed.speciesId) setCreature(breed.speciesId);
+    const bodyCopy: CreatureBodyProfile = {
+      ...breed.body,
+      eqGainsDb: [...breed.body.eqGainsDb] as [number, number, number, number, number, number],
+    };
+    setCreatureBody(bodyCopy, breed.speciesId);
+    // If a clone pack of the same species is open, leave it untouched until user edits; otherwise audition breed showcase call!
+    if (activePack && activePack.speciesId === breed.speciesId) {
+      updateActivePack((p) => ({ ...p, body: bodyCopy }), true);
+    }
+    playCall(breed.showcaseCall);
   };
 
   const updateActivePack = (updater: (p: CreatureClonePack) => CreatureClonePack, persist: boolean) => {
@@ -910,6 +964,31 @@ export function CreatureCloneStudio() {
             <span>{copy.species[sp].label}</span>
           </button>
         ))}
+      </div>
+
+      {/* 1b. Mainstream Breed Presets Grid (8 Dog / 7 Cat / 3 Bird) */}
+      <div className="st-cc-breeds">
+        <span className="st-cc-breeds-title">{copy.breedsTitle}</span>
+        <div className="st-cc-breed-grid">
+          {breedsForSpecies(species).map((b) => {
+            const on = selectedBreedId === b.id;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                className={`st-cc-breed-btn${on ? " active" : ""}`}
+                aria-pressed={on}
+                onClick={() => handleSelectBreed(b)}
+              >
+                <span className="st-cc-breed-head">
+                  <span aria-hidden="true">{b.emoji}</span>
+                  <span className="st-cc-breed-name">{b.name[uiLang]}</span>
+                </span>
+                <span className="st-cc-breed-tag">{b.tag[uiLang]}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 2. Capture / Upload Controls */}
@@ -1065,14 +1144,33 @@ export function CreatureCloneStudio() {
                 <input
                   className="st-slider"
                   type="range"
-                  min={0.5}
-                  max={1.5}
+                  min={0.38}
+                  max={1.55}
                   step={0.01}
                   value={activePack.body.tractScale}
-                  style={{ "--pct": `${((activePack.body.tractScale - 0.5) / 1.0) * 100}%` } as React.CSSProperties}
+                  style={{ "--pct": `${((activePack.body.tractScale - 0.38) / 1.17) * 100}%` } as React.CSSProperties}
                   onChange={(e) => updateBodyField({ tractScale: Number(e.target.value) })}
                 />
               </label>
+
+              {activePack.speciesId !== "songbird" && (
+                <label className="st-creature-param-row">
+                  <div className="st-creature-param-head">
+                    <span>{copy.muzzleRatio}</span>
+                    <span className="st-rate-val">{(activePack.body.muzzleRatio ?? 1.0).toFixed(2)}×</span>
+                  </div>
+                  <input
+                    className="st-slider"
+                    type="range"
+                    min={0.62}
+                    max={1.25}
+                    step={0.01}
+                    value={activePack.body.muzzleRatio ?? 1.0}
+                    style={{ "--pct": `${(((activePack.body.muzzleRatio ?? 1.0) - 0.62) / 0.63) * 100}%` } as React.CSSProperties}
+                    onChange={(e) => updateBodyField({ muzzleRatio: Number(e.target.value) })}
+                  />
+                </label>
+              )}
 
               <label className="st-creature-param-row">
                 <div className="st-creature-param-head">
@@ -1082,11 +1180,11 @@ export function CreatureCloneStudio() {
                 <input
                   className="st-slider"
                   type="range"
-                  min={0.5}
-                  max={1.9}
+                  min={0.45}
+                  max={2.1}
                   step={0.01}
                   value={activePack.body.pitchScale}
-                  style={{ "--pct": `${((activePack.body.pitchScale - 0.5) / 1.4) * 100}%` } as React.CSSProperties}
+                  style={{ "--pct": `${((activePack.body.pitchScale - 0.45) / 1.65) * 100}%` } as React.CSSProperties}
                   onChange={(e) => updateBodyField({ pitchScale: Number(e.target.value) })}
                 />
               </label>
@@ -1110,6 +1208,50 @@ export function CreatureCloneStudio() {
                   onChange={(e) => updateBodyField({ brightnessDb: Number(e.target.value) })}
                 />
               </label>
+
+              {activePack.speciesId !== "songbird" && (
+                <>
+                  <label className="st-creature-param-row">
+                    <div className="st-creature-param-head">
+                      <span>{copy.nasalBias}</span>
+                      <span className="st-rate-val">
+                        {(activePack.body.nasalBias ?? 0) >= 0 ? "+" : ""}
+                        {(activePack.body.nasalBias ?? 0).toFixed(2)}
+                      </span>
+                    </div>
+                    <input
+                      className="st-slider"
+                      type="range"
+                      min={-0.3}
+                      max={0.55}
+                      step={0.01}
+                      value={activePack.body.nasalBias ?? 0}
+                      style={{ "--pct": `${(((activePack.body.nasalBias ?? 0) + 0.3) / 0.85) * 100}%` } as React.CSSProperties}
+                      onChange={(e) => updateBodyField({ nasalBias: Number(e.target.value) })}
+                    />
+                  </label>
+
+                  <label className="st-creature-param-row">
+                    <div className="st-creature-param-head">
+                      <span>{copy.softness}</span>
+                      <span className="st-rate-val">
+                        {(activePack.body.softness ?? 0) >= 0 ? "+" : ""}
+                        {(activePack.body.softness ?? 0).toFixed(2)}
+                      </span>
+                    </div>
+                    <input
+                      className="st-slider"
+                      type="range"
+                      min={-0.35}
+                      max={0.4}
+                      step={0.01}
+                      value={activePack.body.softness ?? 0}
+                      style={{ "--pct": `${(((activePack.body.softness ?? 0) + 0.35) / 0.75) * 100}%` } as React.CSSProperties}
+                      onChange={(e) => updateBodyField({ softness: Number(e.target.value) })}
+                    />
+                  </label>
+                </>
+              )}
 
               <label className="st-creature-param-row">
                 <div className="st-creature-param-head">

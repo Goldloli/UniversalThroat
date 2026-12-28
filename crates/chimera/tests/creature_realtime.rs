@@ -115,9 +115,12 @@ fn creature_body_profile_and_custom_call_contract() {
     // 2. Non-default profile holds across 16, 48, 96 kHz with zero audio-thread allocation and block-size invariance
     let profile = CreatureBodyProfile {
         tract_scale: 0.62,
+        muzzle_ratio: 0.82,
         pitch_scale: 1.28,
         brightness_db: 3.0,
         roughness_bias: 0.18,
+        nasal_bias: 0.12,
+        softness: -0.10,
         eq_gains_db: [-2.0, 1.5, 2.5, -1.0, 2.0, 1.0],
     };
     for id in ["wolf", "cat", "songbird"] {
@@ -177,5 +180,29 @@ fn creature_body_profile_and_custom_call_contract() {
             v2.render(chunk);
         }
         assert_eq!(b1, b2, "{id}: block-size invariance failed with body profile + custom call");
+    }
+
+    // 3. Extreme mainstream dog & cat breed geometries hold across 16/48/96 kHz
+    let breed_extremes: [(&str, CreatureBodyProfile); 7] = [
+        ("wolf", CreatureBodyProfile { tract_scale: 0.44, muzzle_ratio: 0.78, pitch_scale: 1.85, brightness_db: 3.2, roughness_bias: -0.08, nasal_bias: 0.12, softness: -0.12, eq_gains_db: [-3.0, -1.5, 1.0, 2.5, 2.0, 1.0] }),
+        ("wolf", CreatureBodyProfile { tract_scale: 0.74, muzzle_ratio: 0.66, pitch_scale: 0.86, brightness_db: -1.8, roughness_bias: 0.28, nasal_bias: 0.22, softness: 0.10, eq_gains_db: [1.5, 2.0, 0.8, -1.2, -2.0, -1.5] }),
+        ("wolf", CreatureBodyProfile { tract_scale: 1.34, muzzle_ratio: 0.92, pitch_scale: 0.56, brightness_db: -2.8, roughness_bias: 0.26, nasal_bias: -0.05, softness: -0.05, eq_gains_db: [3.2, 2.2, -0.4, -1.8, -2.5, -2.5] }),
+        ("cat", CreatureBodyProfile { tract_scale: 0.62, muzzle_ratio: 0.85, pitch_scale: 1.52, brightness_db: 2.4, roughness_bias: 0.0, nasal_bias: 0.08, softness: 0.18, eq_gains_db: [-2.8, -1.4, 0.6, 2.2, 1.8, 0.8] }),
+        ("cat", CreatureBodyProfile { tract_scale: 0.96, muzzle_ratio: 0.72, pitch_scale: 0.90, brightness_db: -1.8, roughness_bias: 0.0, nasal_bias: 0.10, softness: 0.30, eq_gains_db: [1.4, 1.2, 0.5, -1.0, -1.8, -1.4] }),
+        ("cat", CreatureBodyProfile { tract_scale: 0.98, muzzle_ratio: 1.16, pitch_scale: 0.88, brightness_db: 2.6, roughness_bias: 0.0, nasal_bias: 0.42, softness: -0.28, eq_gains_db: [-1.0, -0.5, 2.2, 2.4, 1.2, 0.0] }),
+        ("cat", CreatureBodyProfile { tract_scale: 1.32, muzzle_ratio: 1.06, pitch_scale: 1.16, brightness_db: -1.0, roughness_bias: 0.0, nasal_bias: 0.12, softness: 0.16, eq_gains_db: [2.2, 1.6, 0.4, -0.8, -1.4, -1.2] }),
+    ];
+    for (sp, bp) in breed_extremes {
+        let def = creature_by_id(sp).unwrap();
+        for fs in [16000.0, 48000.0, 96000.0] {
+            let mut v = CreatureVoice::new(def, fs, &[]);
+            v.set_body_profile(bp);
+            v.play_call(0, None, 1.0);
+            let mut buf = vec![0.0f32; (fs * 0.25) as usize];
+            v.render(&mut buf);
+            assert!(buf.iter().all(|s| s.is_finite()), "{sp} breed (tract={}) NaN at {fs} Hz", bp.tract_scale);
+            let peak = buf.iter().fold(0.0f32, |m, &x| m.max(x.abs()));
+            assert!(peak > 1e-3 && peak <= 1.05, "{sp} breed (tract={}) unexpected peak {peak} at {fs} Hz", bp.tract_scale);
+        }
     }
 }

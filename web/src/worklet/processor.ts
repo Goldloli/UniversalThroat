@@ -276,12 +276,21 @@ class ChimeraProcessor extends AudioWorkletProcessor {
         if (!this.creature || typeof x.engine_set_creature_body !== "function") break;
         const p = m.profile ?? {
           tractScale: 1,
+          muzzleRatio: 1,
           pitchScale: 1,
           brightnessDb: 0,
           roughnessBias: 0,
+          nasalBias: 0,
+          softness: 0,
           eqGainsDb: [0, 0, 0, 0, 0, 0],
         };
-        this.engineJson("engine_set_creature_body", p as unknown as Record<string, unknown>);
+        const res = this.engineJson<{ ok: boolean; tubes?: { name: string; n: number }[] }>(
+          "engine_set_creature_body",
+          p as unknown as Record<string, unknown>,
+        );
+        if (res.tubes && this.creature) {
+          this.creature.tubes = res.tubes;
+        }
         break;
       }
       case "cparams": {

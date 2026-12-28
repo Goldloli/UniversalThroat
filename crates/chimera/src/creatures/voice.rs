@@ -154,10 +154,13 @@ pub struct CreatureVoice {
     pub level: f64,
     /// optional individual body/timbre cloning profile (default = exact identity)
     body_profile: CreatureBodyProfile,
+    built_tract_scale: f64,
+    built_muzzle_ratio: f64,
     timbre_filter: CreatureTimbreFilter,
     base_tubes: Vec<(Tube, f64)>,
     effective_value: Vec<f64>,
     rough_param: Option<usize>,
+    nasal_param: Option<usize>,
 }
 
 impl CreatureVoice {
@@ -182,6 +185,7 @@ impl CreatureVoice {
             None => Vec::new(),
         };
         let rough_param = roughness_param_key(def.id).and_then(|k| def.param_index(k));
+        let nasal_param = def.param_index("nasal");
         let max_keys = def.calls.iter().map(|c| c.plan.keys.len()).max().unwrap_or(0);
         let dc_hz = sim.dc_block_hz();
         let mut v = CreatureVoice {
@@ -215,9 +219,12 @@ impl CreatureVoice {
             sub: 0,
             level: 1.0,
             body_profile: CreatureBodyProfile::default(),
+            built_tract_scale: 1.0,
+            built_muzzle_ratio: 1.0,
             timbre_filter: CreatureTimbreFilter::new(fs_out),
             base_tubes,
             rough_param,
+            nasal_param,
         };
         v.sim.control(&v.value, 0.0, v.ctrl_every as f64 / v.fs);
         if let Some(net) = v.sim.net_mut() {
@@ -239,10 +246,51 @@ impl CreatureVoice {
         &self.value
     }
 
-    /// Apply or reset an individual animal body/timbre profile (zero heap allocation).
+    /// Apply or reset an individual animal body/timbre profile.
+    ///
+    /// Rebuilds the underlying canine/feline airway when `tract_scale` or `muzzle_ratio` changes
+    /// across breed geometry regimes (so toy dogs like Chihuahua `0.42×` and flat-face breeds like
+    /// Bulldog `muzzle_ratio=0.66` truly scale FDTD sections without CFL truncation); fine updates
+    /// within the same geometry allocate nothing.
     pub fn set_body_profile(&mut self, profile: CreatureBodyProfile) {
         self.body_profile = profile.clamped();
         self.timbre_filter.configure(&self.body_profile);
+        let target_s = self.body_profile.tract_scale;
+        let target_mr = self.body_profile.muzzle_ratio;
+        let supports_scaled = matches!(self.def.id, "wolf" | "cat");
+        if supports_scaled {
+            let returning_default =
+                (target_s - 1.0).abs() <= 1e-6 && (target_mr - 1.0).abs() <= 1e-6
+                    && ((self.built_tract_scale - 1.0).abs() > 1e-6 || (self.built_muzzle_ratio - 1.0).abs() > 1e-6);
+            let needs_rebuild = returning_default
+                || target_s < self.built_tract_scale * 0.96
+                || (target_s - self.built_tract_scale).abs() > 0.14
+                || (target_mr - self.built_muzzle_ratio).abs() > 0.04;
+            if needs_rebuild {
+                let new_sim = match self.def.id {
+                    "wolf" => super::wolf::create_scaled(self.fs, target_s, target_mr),
+                    "cat" => super::cat::create_scaled(self.fs, target_s, target_mr),
+                    _ => unreachable!(),
+                };
+                self.sim = new_sim;
+                self.built_tract_scale = target_s;
+                self.built_muzzle_ratio = target_mr;
+                self.rms_acc = self.sim.tubes().iter().map(|(_, t)| vec![0.0; t.n]).collect();
+                self.mean_acc = self.rms_acc.clone();
+                self.rms_count = 0;
+                self.base_tubes = match self.sim.net() {
+                    Some(net) => self.sim.tubes().iter().map(|(_, t)| (*t, net.tube_length[t.index])).collect(),
+                    None => Vec::new(),
+                };
+                self.sim.set_body_softness(self.body_profile.softness);
+                self.sim.control(&self.value, 0.0, self.ctrl_every as f64 / self.fs);
+                if let Some(net) = self.sim.net_mut() {
+                    net.snap_to_targets();
+                }
+                return;
+            }
+        }
+        self.sim.set_body_softness(self.body_profile.softness);
         self.apply_tract_scale();
     }
 
@@ -250,16 +298,16 @@ impl CreatureVoice {
         self.body_profile
     }
 
-    /// Scale airway tube lengths by `body_profile.tract_scale`, hard-clamped above CFL stability.
+    /// Fine-scale airway tube lengths relative to the built airway, hard-clamped above CFL stability.
     fn apply_tract_scale(&mut self) {
         let Some(net) = self.sim.net_mut() else { return };
-        let scale = self.body_profile.tract_scale;
+        let rel = self.body_profile.tract_scale / js_max(0.25, self.built_tract_scale);
         let min_dx = dx_min(self.fs) * 1.02;
-        for &(t, base_len) in &self.base_tubes {
-            let scaled = if (scale - 1.0).abs() <= 1e-6 {
-                base_len
+        for &(t, built_len) in &self.base_tubes {
+            let scaled = if (rel - 1.0).abs() <= 1e-6 {
+                built_len
             } else {
-                js_max(base_len * scale, t.n as f64 * min_dx)
+                js_max(built_len * rel, t.n as f64 * min_dx)
             };
             net.set_tube_length(t, scaled);
         }
@@ -463,18 +511,28 @@ impl CreatureVoice {
             let is_custom_call = matches!(self.call, Some(ActiveCall { source: CallSource::Custom, .. }));
             let p_scale = if is_custom_call { 1.0 } else { self.body_profile.pitch_scale };
             let r_bias = self.body_profile.roughness_bias;
+            let n_bias = self.body_profile.nasal_bias;
             for (i, p) in self.def.params.iter().enumerate() {
                 let mut v = self.value[i];
                 if p.role == Some(ParamRole::Pitch) {
-                    v = js_min(p.max, js_max(p.min, v * p_scale));
+                    let pitch_hi = if matches!(self.def.id, "wolf" | "cat") {
+                        js_min(1900.0, js_max(p.max, p.max * js_max(1.0, p_scale)))
+                    } else {
+                        p.max
+                    };
+                    let pitch_lo = if self.def.id == "wolf" { js_min(p.min, 45.0) } else { p.min };
+                    v = js_min(pitch_hi, js_max(pitch_lo, v * p_scale));
                 }
                 if self.rough_param == Some(i) && r_bias.abs() > 1e-6 {
                     v = js_min(p.max, js_max(p.min, v + r_bias));
                 }
+                if self.nasal_param == Some(i) && n_bias.abs() > 1e-6 {
+                    v = js_min(p.max, js_max(p.min, v + n_bias));
+                }
                 self.effective_value[i] = v;
             }
             self.sim.control(&self.effective_value, self.gate, dt);
-            if (self.body_profile.tract_scale - 1.0).abs() > 1e-6 {
+            if (self.body_profile.tract_scale - self.built_tract_scale).abs() > 1e-6 {
                 self.apply_tract_scale();
             }
         } else {

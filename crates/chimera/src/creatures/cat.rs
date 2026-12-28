@@ -49,17 +49,45 @@ pub struct Cat {
     hiss_fl_sm: f64,
     rng: Rng,
     fs: f64,
+    /// Allometric cross-section scale (`1.0` default; `<1` kitten/Munchkin, `>1` Maine Coon).
+    area_scale: f64,
+    /// Individual vocal-fold softness (`-0.4..+0.45`; `+` silky Ragdoll/British Shorthair, `-` reedy Siamese).
+    softness: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
+    create_scaled(fs, 1.0, 1.0)
+}
+
+/// Build an anatomically scaled feline airway (kitten `0.60` through giant Maine Coon `1.38`,
+/// with flat-face brachycephalic `<1` to long-muzzle Oriental/Siamese `>1`). Exact default at `1.0 / 1.0`.
+pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box<dyn CreatureSim> {
+    let is_default = (tract_scale - 1.0).abs() <= 1e-6 && (muzzle_ratio - 1.0).abs() <= 1e-6;
+    let s = clamp(tract_scale, 0.48, 1.55);
+    let mr = clamp(muzzle_ratio, 0.62, 1.28);
+    let a_sc = if is_default { 1.0 } else { pow(s, 1.32) };
+    let wall = if is_default {
+        WALL_FELINE
+    } else {
+        WallParams {
+            mass: WALL_FELINE.mass * pow(s, 0.65),
+            resistance: WALL_FELINE.resistance * pow(s, -0.18),
+            stiffness: WALL_FELINE.stiffness * pow(s, -0.30),
+        }
+    };
+    let trach_len = if is_default { 9.2 } else { js_max(3.6, 9.2 * s) };
+    let phar_len = if is_default { 3.6 } else { js_max(1.8, 3.6 * s) };
+    let oral_len = if is_default { 4.6 } else { js_max(1.8, 4.6 * s * mr) };
+    let nasal_len = if is_default { 4.4 } else { js_max(1.8, 4.4 * s * (0.45 + 0.55 * mr)) };
+
     let mut a = mammal_airway(
         fs,
         MammalSpec {
-            trachea: (9.2, 0.82),
-            pharynx: (3.6, 0.90),
-            oral: (4.6, 1.12),
-            nasal: Some((4.4, 0.50)),
-            wall: Some(WALL_FELINE),
+            trachea: (trach_len, 0.82 * a_sc),
+            pharynx: (phar_len, 0.90 * a_sc),
+            oral: (oral_len, 1.12 * a_sc),
+            nasal: Some((nasal_len, 0.50 * a_sc)),
+            wall: Some(wall),
             wall_radiation: Some(0.35),
             coarse: None,
             nasal_radiates: None,
@@ -71,8 +99,8 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
     let nasal_rad = a.nasal_rad.expect("cat has nasal radiation");
     a.net.set_flanagan_rad_out(true);
     a.net.set_lip_radiation(a.oral_rad, 1.15);
-    a.net.set_lip_radiation_baffle(0.76);
-    a.net.set_nose_radiation(nasal_rad, 1.0, 2900.0);
+    a.net.set_lip_radiation_baffle(if is_default { 0.76 } else { clamp(0.76 * pow(s, 0.40), 0.52, 1.05) });
+    a.net.set_nose_radiation(nasal_rad, 1.0, if is_default { 2900.0 } else { clamp(2900.0 / pow(s, 0.40), 2200.0, 4200.0) });
 
     let mut folds = AsymTwoMassGlottis::new(fs, 0xCA70_2026);
     folds.params.p_ref_cmh2o = 8.5;
@@ -103,6 +131,8 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
         hiss_fl_sm: 0.0,
         rng: Rng::new(0xCA70_7711),
         fs,
+        area_scale: a_sc,
+        softness: 0.0,
     })
 }
 
@@ -118,6 +148,9 @@ impl CreatureSim for Cat {
     }
     fn gain(&self) -> f64 {
         3.4e-7
+    }
+    fn set_body_softness(&mut self, softness: f64) {
+        self.softness = clamp(softness, -0.40, 0.45);
     }
     fn dc_block_hz(&self) -> f64 {
         9.0
@@ -168,19 +201,21 @@ impl CreatureSim for Cat {
 
         let voice_w = (1.0 - smoothstep(0.18, 0.58, hiss)) * (1.0 - pure_purr);
 
+        let a_sc = self.area_scale;
+        let soft = self.softness;
         let f = &mut self.folds.params;
         f.f0 = p[PITCH];
-        f.area_scale = 0.155 * voice_w;
-        f.abduction = 0.005 + 0.68 * hiss;
-        f.chink = 0.012 * voice_w;
+        f.area_scale = 0.155 * voice_w * a_sc;
+        f.abduction = (0.005 + 0.68 * hiss) * a_sc;
+        f.chink = (0.012 + 0.016 * js_max(0.0, soft)) * voice_w * a_sc;
         // Authentic feline voice: bright rich upper harmonics (2-5.5 kHz) with silky sweet feline closure (never harsh/baby-cry!)
-        f.damp = 0.88 - 0.14 * gate;
-        f.a0_rest = 0.32 - 0.04 * gate;
+        f.damp = clamp((0.88 - 0.14 * gate) * (1.0 + 0.48 * soft), 0.50, 1.75);
+        f.a0_rest = clamp(0.32 - 0.04 * gate + 0.09 * soft, 0.18, 0.55);
         f.conv_ratio = 0.67;
         f.zipper_frac = 0.072;
-        f.return_frac = 0.072;
-        f.fillet = 0.028;
-        f.asymmetry = 0.10 + 0.15 * trill_amt + 0.13 * gate;
+        f.return_frac = clamp(0.072 + 0.055 * soft, 0.022, 0.20);
+        f.fillet = clamp(0.028 + 0.024 * soft, 0.008, 0.09);
+        f.asymmetry = clamp(0.10 + 0.15 * trill_amt + 0.13 * gate - 0.14 * soft, 0.02, 0.85);
         f.ventricular = 0.0;
         f.flutter = 0.088 + 0.05 * trill_amt;
         f.drift_depth = 0.024;
@@ -194,7 +229,8 @@ impl CreatureSim for Cat {
                 // Smooth feline pharynx: avoids overly pinched human-baby "waah" while keeping crisp F1/F2 glide
                 let base = 1.25 - 0.55 * open_mid - 0.22 * vowel;
                 let prof = js_max(0.48, base + 0.32 * sin(PI * u));
-                if pure_purr > 0.3 { prof * (1.0 + 0.50 * pure_purr) } else { prof }
+                let val = if pure_purr > 0.3 { prof * (1.0 + 0.50 * pure_purr) } else { prof };
+                val * a_sc
             },
             &mut a.phar_area,
         );
@@ -207,7 +243,7 @@ impl CreatureSim for Cat {
         let or_areas = fill_areas(
             a.oral,
             |u| {
-                if u > 0.78 {
+                let raw = if u > 0.78 {
                     if pure_purr > 0.5 && mouth < 0.15 {
                         0.012 // softly closed relaxed lips on purr; tactile grain radiates via nostrils & throat
                     } else {
@@ -227,7 +263,8 @@ impl CreatureSim for Cat {
                     let d = u - hiss_u;
                     let h_area = js_max(0.065, hiss_a) + 2.8 * d * d;
                     voice_a * (1.0 - hw) + h_area * hw
-                }
+                };
+                raw * a_sc
             },
             &mut a.oral_area,
         );
@@ -238,7 +275,7 @@ impl CreatureSim for Cat {
         a.net.set_tube_wall_radiation(a.oral, 0.28 + 0.65 * pure_purr);
         let nose_lp = 2900.0 * (1.0 - pure_purr) + (1750.0 + 750.0 * inhale_air) * pure_purr;
         a.net.set_nose_radiation(self.nasal_rad, 1.0, nose_lp);
-        a.net.set_port_target(self.velum, (0.02 + 0.75 * p[NASAL]) * (1.0 - 0.92 * hiss));
+        a.net.set_port_target(self.velum, (0.02 + 0.75 * p[NASAL]) * (1.0 - 0.92 * hiss) * a_sc);
 
         // Turbulence:
         // - Delicate warm breathiness on meow/chirp
