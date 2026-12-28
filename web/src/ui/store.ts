@@ -433,7 +433,7 @@ export const useStore = create<State>((set, get) => ({
       .start()
       .then(async () => {
         if (!get().started || get().mode !== "bestiary") return;
-        if (get().creature === "cat") await engine.waitForBioCavity(2500);
+        if (get().creature === "cat" || get().creature === "wolf") await engine.waitForBioCavity(2500);
         if (get().started && get().mode === "bestiary") {
           engine.playCreatureSong(notes, bpm, key);
         }

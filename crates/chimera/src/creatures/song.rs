@@ -77,21 +77,21 @@ fn species_spec(def: &CreatureDef) -> SpeciesSpec {
         },
         "wolf" => SpeciesSpec {
             pitch_key: "pitch",
-            base_shift: 0.0, // C4 = 262 Hz (mournful canine howl)
-            sweet_lo: 145.0,
+            base_shift: 2.0, // D4 = 294 Hz (puts Twinkle/Ode dead-center in wolf howl 294-523 Hz sweet spot)
+            sweet_lo: 155.0,
             sweet_hi: 780.0,
             legato: true,
-            vib_cents: 18.0,
+            vib_cents: 24.0,
             vib_hz: 4.8,
         },
         "songbird" => SpeciesSpec {
             pitch_key: "pitch",
-            base_shift: 36.0, // C7 = 2093 Hz (canary/thrush flute)
+            base_shift: 34.0, // Bb6 = 1865 Hz (sweet canary/thrush flute, less piercing than C7)
             sweet_lo: 1250.0,
-            sweet_hi: 5600.0,
+            sweet_hi: 5200.0,
             legato: false,
-            vib_cents: 22.0,
-            vib_hz: 18.0, // agile bird trill on sustained notes
+            vib_cents: 36.0,
+            vib_hz: 19.0, // sparkling canary ornament trill on held notes
         },
         "elephant" => SpeciesSpec {
             pitch_key: "lipPitch", // Flared brass-horn trunk valve (mode = 1.0)
@@ -108,7 +108,7 @@ fn species_spec(def: &CreatureDef) -> SpeciesSpec {
             sweet_lo: 1200.0,
             sweet_hi: 3400.0,
             legato: true,
-            vib_cents: 18.0,
+            vib_cents: 20.0,
             vib_hz: 5.2,
         },
         "frog" => SpeciesSpec {
@@ -117,8 +117,8 @@ fn species_spec(def: &CreatureDef) -> SpeciesSpec {
             sweet_lo: 68.0,
             sweet_hi: 340.0,
             legato: false,
-            vib_cents: 10.0,
-            vib_hz: 4.5,
+            vib_cents: 12.0,
+            vib_hz: 4.6,
         },
         "seal" => SpeciesSpec {
             pitch_key: "pitch",
@@ -418,9 +418,8 @@ pub fn plan_creature_song(def: &CreatureDef, notes: &[CreatureNote], opts: Creat
 
         match def.id {
             "cat" => {
-                // Restored v1's 4.5/5 continuous feline meow contour (brief nasal "m" scoop ->
-                // bright open vowel -> smooth continuous glide into rounded "ow"), with gentle
-                // high-note pressure support so sustained notes never turn harsh or overly nasal.
+                // 4.50/5 continuous feline meow contour (brief nasal "m" scoop -> bright open vowel ->
+                // smooth continuous glide into rounded "ow"), paired with CHBC0002 hybrid-phase cavity.
                 let atk = js_min(0.055, active * 0.22);
                 let mid = t + active * 0.58;
                 let v_open = 0.36 + 0.22 * ((note_idx % 3) as f64 / 2.0);
@@ -453,98 +452,113 @@ pub fn plan_creature_song(def: &CreatureDef, notes: &[CreatureNote], opts: Creat
                 ]).curve(Curve::Exp));
             }
             "wolf" => {
-                // Clean, mournful howling lead: steady harmonic sustain plateau, crisp repeated-note
-                // re-articulation, smooth 55ms howl glides between changing pitches.
-                let atk = js_min(if legato_in { 0.055 } else { 0.070 }, active * 0.22);
-                let rel = js_min(0.085, active * 0.20);
+                // Organic howling canine phrase: subtle rough chest onset -> continuous vowel-evolving
+                // howl glide with dynamic throat/mouth opening -> warm vibrato -> airy falling sigh.
+                let atk = js_min(if legato_in { 0.058 } else { 0.078 }, active * 0.24);
+                let rel = js_min(if long_note || is_last { 0.14 } else { 0.085 }, active * 0.24);
                 let t_peak = t + atk;
-                let t_hold = js_max(t_peak + 0.02, t_end - rel);
-                let p_sustain = (15.8 + 2.4 * (1.0 - reg_u)) * (0.94 + 0.08 * accent);
-                let m_sustain = 0.42 + 0.16 * reg_u;
-                let tg_sustain = 0.20 + 0.14 * reg_u;
+                let t_hold = js_max(t_peak + 0.025, t_end - rel);
+                let p_sustain = (15.4 + 2.6 * (1.0 - reg_u)) * (0.93 + 0.09 * accent);
+                let m_open = clamp(0.38 + 0.22 * reg_u + 0.05 * ((note_idx % 2) as f64), 0.34, 0.66);
+                let tg_open = clamp(0.18 + 0.18 * reg_u, 0.15, 0.40);
+                let nasal_s = 0.14 + 0.08 * (1.0 - reg_u);
 
                 if legato_in {
                     keys.push(CallKey::new(t, &[
-                        ("gate", 0.66 * accent),
-                        ("mouth", m_sustain * 0.85),
-                        ("rough", 0.02),
-                        ("pressure", p_sustain * 0.82),
+                        ("gate", 0.72 * accent),
+                        ("mouth", m_open * 0.78),
+                        ("tongue", tg_open * 0.82),
+                        ("rough", 0.045),
+                        ("nasal", nasal_s + 0.06),
+                        ("pressure", p_sustain * 0.84),
                     ]).curve(Curve::Lin));
                 } else {
-                    let scoop = clamp(f * if phrase_start { 0.93 } else { 0.965 }, p_def.min, p_def.max);
+                    let scoop = clamp(f * if phrase_start { 0.87 } else { 0.94 }, p_def.min, p_def.max);
                     keys.push(CallKey::new(t, &[
-                        ("gate", 0.48 * accent),
+                        ("gate", 0.44 * accent),
                         ("pitch", scoop),
-                        ("mouth", 0.30),
-                        ("tongue", 0.16),
-                        ("rough", 0.04),
-                        ("pressure", 12.0),
+                        ("mouth", 0.24),
+                        ("tongue", 0.14),
+                        ("rough", if phrase_start { 0.14 } else { 0.08 }),
+                        ("nasal", 0.22),
+                        ("pressure", 11.2),
                     ]).curve(Curve::Step));
                 }
                 keys.push(CallKey::new(t_peak, &[
                     ("gate", accent),
                     ("pitch", f),
-                    ("mouth", m_sustain),
-                    ("tongue", tg_sustain),
-                    ("rough", 0.015),
+                    ("mouth", m_open),
+                    ("tongue", tg_open),
+                    ("rough", 0.03),
+                    ("nasal", nasal_s),
                     ("pressure", p_sustain),
                 ]).curve(Curve::Exp));
                 emit_vibrato(&mut keys, "pitch", f, t_peak, t_hold, active, spec, p_def.min, p_def.max);
-                // Sustain plateau anchor (prevents premature glide into next note!)
                 keys.push(CallKey::new(t_hold, &[
                     ("gate", 0.94 * accent),
                     ("pitch", f),
-                    ("mouth", m_sustain),
-                    ("tongue", tg_sustain),
-                    ("rough", 0.015),
-                    ("pressure", p_sustain * 0.96),
+                    ("mouth", m_open * 0.92),
+                    ("tongue", tg_open * 0.88),
+                    ("rough", 0.035),
+                    ("nasal", nasal_s + 0.03),
+                    ("pressure", p_sustain * 0.94),
                 ]).curve(Curve::Exp));
+                let tail_mul = if is_last { 0.91 } else if long_note { 0.95 } else { 1.0 };
                 keys.push(CallKey::new(t_end, &[
-                    ("gate", if next_same || long_note || is_last { 0.42 * accent } else { 0.72 * accent }),
-                    ("pitch", clamp(f * if is_last { 0.96 } else { 1.0 }, p_def.min, p_def.max)),
-                    ("mouth", m_sustain * 0.78),
-                    ("rough", if is_last { 0.05 } else { 0.02 }),
-                    ("pressure", p_sustain * 0.72),
+                    ("gate", if next_same || long_note || is_last { 0.36 * accent } else { 0.72 * accent }),
+                    ("pitch", clamp(f * tail_mul, p_def.min, p_def.max)),
+                    ("mouth", m_open * 0.64),
+                    ("tongue", 0.14),
+                    ("rough", if is_last || long_note { 0.10 } else { 0.04 }),
+                    ("nasal", nasal_s + 0.08),
+                    ("pressure", p_sustain * 0.66),
                 ]).curve(Curve::Exp));
             }
             "songbird" => {
-                // Crystal-clear periodic syrinx flute: quick chirp onset -> steady tonal sustain ->
-                // agile canary trill on held notes -> crisp separation.
-                let atk = js_min(0.025, active * 0.14);
-                let rel = js_min(0.055, active * 0.16);
+                // Organic curved avian chirp phrasing: quick grace-note scoop -> arched breath &
+                // beak gape -> sparkling trill on held notes -> tapered feathered release (never
+                // a rectangular electronic alarm envelope).
+                let atk = js_min(0.028, active * 0.16);
+                let rel = js_min(if long_note || is_last { 0.11 } else { 0.070 }, active * 0.24);
                 let t_peak = t + atk;
-                let t_hold = js_max(t_peak + 0.02, t_end - rel);
-                let chirp = clamp(f * 0.945, p_def.min, p_def.max);
-                let p_sustain = (1.12 + 0.18 * (1.0 - reg_u)) * (0.94 + 0.08 * accent);
-                let gape_s = 0.50 + 0.24 * reg_u;
+                let t_hold = js_max(t_peak + 0.025, t_end - rel);
+                let scoop_mul = if phrase_start { 0.88 } else if prev_same { 0.945 } else { 0.915 };
+                let chirp = clamp(f * scoop_mul, p_def.min, p_def.max);
+                let p_sustain = (1.10 + 0.18 * (1.0 - reg_u)) * (0.92 + 0.10 * accent);
+                let gape_s = 0.44 + 0.26 * reg_u;
+                let drive_s = 0.20 + 0.07 * accent;
 
                 keys.push(CallKey::new(t, &[
-                    ("gate", 0.55 * accent),
+                    ("gate", 0.42 * accent),
                     ("pitch", chirp),
-                    ("drive", 0.18),
-                    ("gape", 0.34),
-                    ("pressure", 0.90),
+                    ("drive", drive_s + 0.05),
+                    ("purity", 0.92),
+                    ("gape", 0.24),
+                    ("pressure", 0.82),
                 ]).curve(Curve::Step));
                 keys.push(CallKey::new(t_peak, &[
                     ("gate", accent),
                     ("pitch", f),
-                    ("drive", 0.18),
+                    ("drive", drive_s),
+                    ("purity", 0.94),
                     ("gape", gape_s),
                     ("pressure", p_sustain),
                 ]).curve(Curve::Exp));
                 emit_vibrato(&mut keys, "pitch", f, t_peak, t_hold, active, spec, p_def.min, p_def.max);
                 keys.push(CallKey::new(t_hold, &[
-                    ("gate", 0.95 * accent),
+                    ("gate", 0.90 * accent),
                     ("pitch", f),
-                    ("gape", gape_s),
-                    ("pressure", p_sustain * 0.96),
+                    ("drive", if long_note { drive_s + 0.05 } else { drive_s }),
+                    ("gape", gape_s * 0.86),
+                    ("pressure", p_sustain * 0.90),
                 ]).curve(Curve::Exp));
                 keys.push(CallKey::new(t_end, &[
-                    ("gate", 0.45 * accent),
-                    ("pitch", f),
-                    ("gape", 0.32),
-                    ("pressure", 0.75),
-                ]).curve(Curve::Lin));
+                    ("gate", 0.30 * accent),
+                    ("pitch", clamp(f * if is_last || long_note { 0.97 } else { 1.015 }, p_def.min, p_def.max)),
+                    ("drive", 0.16),
+                    ("gape", 0.22),
+                    ("pressure", 0.64),
+                ]).curve(Curve::Exp));
             }
             "elephant" => {
                 // Stable brass-horn trunk melodies on `lipPitch` (mode=1.0 locked, low sustain chaos,
@@ -591,40 +605,41 @@ pub fn plan_creature_song(def: &CreatureDef, notes: &[CreatureNote], opts: Creat
                 ]).curve(Curve::Exp));
             }
             "elk" => {
-                // Piercing mountain bugle (whistleMix=0.95 keeps low throat roar 12+ dB below bugle),
-                // moderate larynx stretch tracking pitch without locking onto the 1.2 kHz pharynx mode.
+                // Coordinated mountain bugle: rising bugle scoop -> pure dominating high whistle
+                // carrying the melody (`whistleMix=0.985`) -> brief guttural throat release at phrase ends.
                 let roar_f = clamp(f_raw / 16.0, 60.0, 210.0);
-                let stretch = 0.16 + 0.24 * (1.0 - reg_u);
-                let atk = js_min(if legato_in { 0.055 } else { 0.070 }, active * 0.22);
-                let rel = js_min(0.080, active * 0.20);
+                let stretch = 0.16 + 0.22 * (1.0 - reg_u);
+                let atk = js_min(if legato_in { 0.055 } else { 0.075 }, active * 0.24);
+                let rel = js_min(if long_note || is_last { 0.12 } else { 0.080 }, active * 0.22);
                 let t_peak = t + atk;
-                let t_hold = js_max(t_peak + 0.02, t_end - rel);
-                let p_sustain = (21.5 + 3.0 * (1.0 - reg_u)) * (0.94 + 0.08 * accent);
-                let m_sustain = 0.62 + 0.24 * reg_u;
+                let t_hold = js_max(t_peak + 0.025, t_end - rel);
+                let p_sustain = (21.5 + 2.8 * (1.0 - reg_u)) * (0.94 + 0.08 * accent);
+                let m_sustain = 0.64 + 0.22 * reg_u;
 
                 if legato_in {
                     keys.push(CallKey::new(t, &[
-                        ("gate", 0.70 * accent),
-                        ("mouth", m_sustain * 0.88),
-                        ("pressure", p_sustain * 0.84),
+                        ("gate", 0.72 * accent),
+                        ("whistleMix", 0.985),
+                        ("mouth", m_sustain * 0.90),
+                        ("pressure", p_sustain * 0.86),
                     ]).curve(Curve::Lin));
                 } else {
-                    let scoop = clamp(f * if phrase_start { 0.935 } else { 0.975 }, p_def.min, p_def.max);
+                    let scoop = clamp(f * if phrase_start { 0.88 } else { 0.955 }, p_def.min, p_def.max);
                     keys.push(CallKey::new(t, &[
-                        ("gate", 0.52 * accent),
+                        ("gate", 0.46 * accent),
                         ("whistlePitch", scoop),
                         ("roarPitch", roar_f),
-                        ("whistleMix", 0.88),
+                        ("whistleMix", 0.96),
                         ("stretch", stretch),
-                        ("mouth", 0.50),
-                        ("pressure", 17.5),
+                        ("mouth", 0.48),
+                        ("pressure", 16.8),
                     ]).curve(Curve::Step));
                 }
                 keys.push(CallKey::new(t_peak, &[
                     ("gate", accent),
                     ("whistlePitch", f),
                     ("roarPitch", roar_f),
-                    ("whistleMix", 0.96),
+                    ("whistleMix", 0.985),
                     ("stretch", stretch),
                     ("mouth", m_sustain),
                     ("pressure", p_sustain),
@@ -634,55 +649,77 @@ pub fn plan_creature_song(def: &CreatureDef, notes: &[CreatureNote], opts: Creat
                     ("gate", 0.94 * accent),
                     ("whistlePitch", f),
                     ("roarPitch", roar_f),
-                    ("whistleMix", 0.96),
+                    ("whistleMix", 0.985),
                     ("stretch", stretch),
                     ("mouth", m_sustain),
                     ("pressure", p_sustain * 0.96),
                 ]).curve(Curve::Exp));
                 keys.push(CallKey::new(t_end, &[
-                    ("gate", if next_same || long_note || is_last { 0.44 * accent } else { 0.74 * accent }),
-                    ("whistlePitch", clamp(f * if is_last { 0.96 } else { 1.0 }, p_def.min, p_def.max)),
-                    ("mouth", 0.48),
-                    ("pressure", p_sustain * 0.72),
+                    ("gate", if next_same || long_note || is_last { 0.38 * accent } else { 0.74 * accent }),
+                    ("whistlePitch", clamp(f * if is_last || long_note { 0.94 } else { 1.0 }, p_def.min, p_def.max)),
+                    ("whistleMix", if is_last || long_note { 0.76 } else { 0.97 }),
+                    ("mouth", 0.46),
+                    ("pressure", p_sustain * 0.70),
                 ]).curve(Curve::Exp));
             }
             "frog" => {
-                // Deep booming gular-sac bass croaks with crisp rhythmic spacing and dynamic sac inflation.
-                let atk = js_min(0.036, active * 0.18);
-                let rel = js_min(0.080, active * 0.22);
+                // Pulsed gular-sac bullfrog croaks: dynamic vocal-sac inflation + rhythmic croak
+                // pulse modulation inside each note while holding the exact musical pitch.
+                let atk = js_min(0.032, active * 0.16);
+                let rel = js_min(0.085, active * 0.24);
                 let t_peak = t + atk;
-                let t_hold = js_max(t_peak + 0.02, t_end - rel);
-                let p_sustain = (17.5 + 3.0 * (1.0 - reg_u)) * (0.94 + 0.08 * accent);
-                let sac_peak = clamp(0.84 + 0.12 * accent, 0.76, 0.96);
+                let t_hold = js_max(t_peak + 0.025, t_end - rel);
+                let p_sustain = (18.0 + 3.0 * (1.0 - reg_u)) * (0.94 + 0.08 * accent);
+                let sac_peak = clamp(0.86 + 0.11 * accent, 0.78, 0.97);
 
                 keys.push(CallKey::new(t, &[
-                    ("gate", 0.52 * accent),
-                    ("pitch", clamp(f * 0.975, p_def.min, p_def.max)),
-                    ("sac", 0.52),
-                    ("croak", 0.58),
+                    ("gate", 0.46 * accent),
+                    ("pitch", clamp(f * 0.96, p_def.min, p_def.max)),
+                    ("sac", 0.42),
+                    ("croak", 0.72),
                     ("mouth", 0.01),
-                    ("pressure", 14.5),
+                    ("pressure", 14.0),
                 ]).curve(Curve::Step));
                 keys.push(CallKey::new(t_peak, &[
                     ("gate", accent),
                     ("pitch", f),
                     ("sac", sac_peak),
-                    ("croak", 0.56),
+                    ("croak", 0.68),
                     ("pressure", p_sustain),
                 ]).curve(Curve::Exp));
+                // Subtle bullfrog croak-pulse texture on pressure & sac across sustained notes
+                if t_hold > t_peak + 0.09 {
+                    let pulse_dt = 0.058 + 0.008 * ((note_idx % 3) as f64);
+                    let mut tp = t_peak + pulse_dt;
+                    let mut hi = false;
+                    while tp < t_hold - 0.025 {
+                        let pr = if hi { p_sustain * 1.04 } else { p_sustain * 0.72 };
+                        let cr = if hi { 0.78 } else { 0.56 };
+                        let sc = if hi { sac_peak } else { sac_peak * 0.84 };
+                        keys.push(CallKey::new(tp, &[
+                            ("pitch", f),
+                            ("pressure", pr),
+                            ("croak", cr),
+                            ("sac", sc),
+                        ]).curve(Curve::Lin));
+                        hi = !hi;
+                        tp += pulse_dt;
+                    }
+                }
                 emit_vibrato(&mut keys, "pitch", f, t_peak, t_hold, active, spec, p_def.min, p_def.max);
                 keys.push(CallKey::new(t_hold, &[
-                    ("gate", 0.94 * accent),
+                    ("gate", 0.92 * accent),
                     ("pitch", f),
                     ("sac", sac_peak),
-                    ("croak", 0.56),
-                    ("pressure", p_sustain * 0.95),
+                    ("croak", 0.64),
+                    ("pressure", p_sustain * 0.94),
                 ]).curve(Curve::Exp));
                 keys.push(CallKey::new(t_end, &[
-                    ("gate", 0.48 * accent),
-                    ("pitch", clamp(f * if is_last { 0.96 } else { 0.99 }, p_def.min, p_def.max)),
-                    ("sac", 0.58),
-                    ("pressure", 12.5),
+                    ("gate", 0.42 * accent),
+                    ("pitch", clamp(f * if is_last || long_note { 0.94 } else { 0.985 }, p_def.min, p_def.max)),
+                    ("sac", 0.46),
+                    ("croak", 0.54),
+                    ("pressure", 11.8),
                 ]).curve(Curve::Exp));
             }
             "seal" => {

@@ -2,13 +2,15 @@
  * Animal Singing & Interactive Melody Arranger (`CreatureSingStudio`).
  *
  * Lets users pick classic melodies or click-compose custom note sequences on a compact
- * diatonic piano-roll (C4–E5 + rests + beat lengths), adjust BPM & transposition, and hear
- * any of the 8 physical animal vocal tracts (or active dog/cat breed) sing in tune via
- * Rust `plan_creature_song` (`__song__`).
+ * diatonic piano-roll (C4–E5 + rests + beat lengths), adjust BPM & transposition, share
+ * deep-links (`?mode=bestiary&species=...&song=...` or `&melody=...`), and hear any of the
+ * 8 physical animal vocal tracts (or active dog/cat breed) sing in tune via Rust
+ * `plan_creature_song` (`__song__`).
  */
 import { useEffect, useRef, useState } from "react";
 import { engine } from "../../audio/AudioEngine.ts";
 import { creatureById } from "../../wasm/engine.ts";
+import { matchClosestBreed } from "../creatureBreeds.ts";
 import { useLiveCreature } from "../creatureLive.ts";
 import { useUiLang, type UiLang } from "../i18n.ts";
 import { useStore } from "../store.ts";
@@ -121,6 +123,9 @@ const COPY: Record<UiLang, {
   stop: string;
   arrangeToggle: string;
   hideArrange: string;
+  share: string;
+  copied: string;
+  deepLinkReady: (who: string, song: string) => string;
   bpm: string;
   key: string;
   shuffle: string;
@@ -135,6 +140,9 @@ const COPY: Record<UiLang, {
     stop: "停止",
     arrangeToggle: "编排音符",
     hideArrange: "收起编排",
+    share: "分享链接",
+    copied: "已复制",
+    deepLinkReady: (who, song) => `▶ 点此立即试听：${who} 演唱《${song}》`,
     bpm: "速度",
     key: "移调",
     shuffle: "随机旋律",
@@ -149,6 +157,9 @@ const COPY: Record<UiLang, {
     stop: "Stop",
     arrangeToggle: "Arrange",
     hideArrange: "Hide Grid",
+    share: "Share",
+    copied: "Copied",
+    deepLinkReady: (who, song) => `▶ Tap to Listen: ${who} singing "${song}"`,
     bpm: "BPM",
     key: "Key",
     shuffle: "Random",
@@ -163,6 +174,9 @@ const COPY: Record<UiLang, {
     stop: "停止",
     arrangeToggle: "音符を編集",
     hideArrange: "閉じる",
+    share: "リンク共有",
+    copied: "コピー済",
+    deepLinkReady: (who, song) => `▶ タップして再生：${who} が歌う「${song}」`,
     bpm: "テンポ",
     key: "移調",
     shuffle: "ランダム",
@@ -188,20 +202,77 @@ function fmtBeats(b: number): string {
   return "1";
 }
 
+function parseMelodyParam(raw: string | null): MelodyStep[] | null {
+  if (!raw) return null;
+  const out: MelodyStep[] = [];
+  for (const part of raw.split(",")) {
+    const [mStr, bStr] = part.split(":");
+    const midi = Number(mStr);
+    const beats = bStr ? Number(bStr) : 1;
+    if (!Number.isFinite(midi) || !Number.isFinite(beats) || beats <= 0 || beats > 4) continue;
+    const clampedMidi = midi <= 0 ? 0 : Math.max(48, Math.min(84, Math.round(midi)));
+    out.push({ midi: clampedMidi, beats: Math.max(0.25, Math.min(4, beats)) });
+    if (out.length >= 24) break;
+  }
+  return out.some((s) => s.midi > 0) ? out : null;
+}
+
+function readInitialDeepLink(): {
+  presetId: string;
+  steps: MelodyStep[];
+  bpm: number;
+  keyShift: number;
+  fromDeepLink: boolean;
+  openGrid: boolean;
+} {
+  const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const customSteps = parseMelodyParam(sp?.get("melody") ?? null);
+  const songParam = sp?.get("song") ?? null;
+  const matchedPreset = songParam ? SONG_PRESETS.find((p) => p.id === songParam) : undefined;
+  const bpmRaw = sp?.get("bpm");
+  const keyRaw = sp?.get("key");
+  const parsedBpm = bpmRaw && Number.isFinite(Number(bpmRaw)) ? Math.max(64, Math.min(176, Math.round(Number(bpmRaw)))) : null;
+  const parsedKey = keyRaw && Number.isFinite(Number(keyRaw)) ? Math.max(-12, Math.min(12, Math.round(Number(keyRaw)))) : 0;
+
+  if (customSteps) {
+    return {
+      presetId: "custom",
+      steps: customSteps,
+      bpm: parsedBpm ?? 116,
+      keyShift: parsedKey,
+      fromDeepLink: true,
+      openGrid: true,
+    };
+  }
+  const base = matchedPreset ?? SONG_PRESETS[0];
+  return {
+    presetId: base.id,
+    steps: base.steps.map((s) => ({ ...s })),
+    bpm: parsedBpm ?? base.bpm,
+    keyShift: parsedKey,
+    fromDeepLink: Boolean(matchedPreset),
+    openGrid: sp?.get("arrange") === "1",
+  };
+}
+
 export function CreatureSingStudio() {
   const uiLang = useUiLang();
   const copy = COPY[uiLang];
   const creature = useStore((s) => s.creature);
+  const creatureBodies = useStore((s) => s.creatureBodies);
   const singCustomCreatureMelody = useStore((s) => s.singCustomCreatureMelody);
   const live = useLiveCreature(creature);
   const activeDef = creatureById(creature);
   const singing = live?.call === "__song__";
 
-  const [presetId, setPresetId] = useState<string>(SONG_PRESETS[0].id);
-  const [steps, setSteps] = useState<MelodyStep[]>(() => SONG_PRESETS[0].steps.map((s) => ({ ...s })));
-  const [bpm, setBpm] = useState<number>(SONG_PRESETS[0].bpm);
-  const [keyShift, setKeyShift] = useState<number>(0);
-  const [expanded, setExpanded] = useState<boolean>(false);
+  const [initCfg] = useState(readInitialDeepLink);
+  const [presetId, setPresetId] = useState<string>(initCfg.presetId);
+  const [steps, setSteps] = useState<MelodyStep[]>(initCfg.steps);
+  const [bpm, setBpm] = useState<number>(initCfg.bpm);
+  const [keyShift, setKeyShift] = useState<number>(initCfg.keyShift);
+  const [expanded, setExpanded] = useState<boolean>(initCfg.openGrid);
+  const [pendingDeepLink, setPendingDeepLink] = useState<boolean>(initCfg.fromDeepLink);
+  const [copied, setCopied] = useState<boolean>(false);
 
   const prevCreatureRef = useRef(creature);
   const stepsRef = useRef(steps);
@@ -214,6 +285,7 @@ export function CreatureSingStudio() {
   const playMelody = (nextSteps: MelodyStep[] = stepsRef.current, nextBpm = bpmRef.current, nextKey = keyRef.current) => {
     const notes: [number, number][] = nextSteps.map((s) => [s.midi, s.beats]);
     if (!notes.some(([m]) => m > 0)) return;
+    setPendingDeepLink(false);
     singCustomCreatureMelody(notes, nextBpm, nextKey);
   };
 
@@ -289,7 +361,35 @@ export function CreatureSingStudio() {
     setSteps((prev) => prev.map((s) => ({ ...s, midi: 0 })));
   };
 
+  const handleCopyShareLink = () => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.searchParams.set("mode", "bestiary");
+    url.searchParams.set("species", creature);
+    const activeBody = creatureBodies[creature];
+    if (activeBody && (creature === "wolf" || creature === "cat" || creature === "songbird")) {
+      const matched = matchClosestBreed(creature, activeBody);
+      if (matched && matched.distance < 0.25) {
+        url.searchParams.set("breed", matched.breed.id);
+      }
+    }
+    if (presetId !== "custom") {
+      url.searchParams.set("song", presetId);
+    } else {
+      url.searchParams.set("melody", steps.map((s) => `${s.midi}:${s.beats}`).join(","));
+      url.searchParams.set("bpm", String(bpm));
+    }
+    if (keyShift !== 0) url.searchParams.set("key", String(keyShift));
+    void navigator.clipboard?.writeText(url.toString()).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
   const hasNotes = steps.some((s) => s.midi > 0);
+  const currentPreset = SONG_PRESETS.find((p) => p.id === presetId);
+  const activeSongLabel = currentPreset ? currentPreset.name[uiLang] : "Custom";
+  const activeSingerLabel = activeDef ? `${activeDef.visual.emoji} ${activeDef.name}` : creature;
 
   return (
     <section className="st-card st-sing-card" aria-label={copy.title}>
@@ -301,6 +401,14 @@ export function CreatureSingStudio() {
           </h2>
         </div>
         <div className="st-sing-head-actions">
+          <button
+            type="button"
+            className="st-chip"
+            onClick={handleCopyShareLink}
+            title={copy.share}
+          >
+            {copied ? `✓ ${copy.copied}` : `🔗 ${copy.share}`}
+          </button>
           <button
             type="button"
             className={`st-chip${expanded ? " on" : ""}`}
@@ -319,6 +427,16 @@ export function CreatureSingStudio() {
           </button>
         </div>
       </div>
+
+      {pendingDeepLink && !singing && hasNotes && (
+        <button
+          type="button"
+          className="st-sing-deeplink-cta"
+          onClick={() => playMelody()}
+        >
+          {copy.deepLinkReady(activeSingerLabel, activeSongLabel)}
+        </button>
+      )}
 
       {/* Preset melodies */}
       <div className="st-sing-presets" role="group" aria-label={copy.title}>

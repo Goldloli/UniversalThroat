@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useStore } from "./store.ts";
+import { creatureById } from "../wasm/engine.ts";
+import { breedById } from "./creatureBreeds.ts";
 import { engine } from "../audio/AudioEngine.ts";
 import { inPlugin } from "../audio/pluginBridge.ts";
 import { SpeakStudio } from "./SpeakStudio.tsx";
@@ -221,10 +223,12 @@ function LeftScreen() {
   );
 }
 
-/** optional initial mode from `?mode=speak|beatbox|bestiary` deep-links */
+/** optional initial mode from `?mode=speak|beatbox|bestiary` deep-links (or `?species=` / `?song=`) */
 function urlMode(): Mode | null {
-  const m = new URLSearchParams(window.location.search).get("mode");
+  const sp = new URLSearchParams(window.location.search);
+  const m = sp.get("mode");
   if (m === "speak" || m === "beatbox" || m === "bestiary" || m === "play" || m === "sing") return m;
+  if (sp.has("species") || sp.has("song") || sp.has("melody")) return "bestiary";
   return null;
 }
 
@@ -232,8 +236,27 @@ export function App() {
   const mode = useStore((s) => s.mode);
   const setMode = useStore((s) => s.setMode);
   useEffect(() => {
+    if (inPlugin) return;
+    const sp = new URLSearchParams(window.location.search);
     const initial = urlMode();
-    if (initial && !inPlugin) setMode(initial);
+    if (initial) setMode(initial);
+    const speciesParam = sp.get("species");
+    const breedParam = sp.get("breed");
+    const breed = breedParam ? breedById(breedParam) : undefined;
+    const targetSpecies =
+      speciesParam && creatureById(speciesParam) ? speciesParam : breed ? breed.speciesId : null;
+    if (targetSpecies) {
+      useStore.getState().setCreature(targetSpecies);
+      if (breed && breed.speciesId === targetSpecies) {
+        useStore.getState().setCreatureBody(
+          {
+            ...breed.body,
+            eqGainsDb: [...breed.body.eqGainsDb] as [number, number, number, number, number, number],
+          },
+          targetSpecies,
+        );
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const show = showId();

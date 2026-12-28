@@ -74,6 +74,7 @@ Modern TTS treats voice as a statistical distribution over waveforms or discrete
 > [**Play the Voice**](https://noizai.github.io/universal-throat/?mode=sing) ·
 > [**Pure-FDTD Beatbox**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
 > [**8 Living Species & Pet Cloning**](https://noizai.github.io/universal-throat/?mode=bestiary) ·
+> [**Animal Singing & Arranger**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) ·
 > [**Cat Listening Test**](https://noizai.github.io/universal-throat/?mode=cat) ·
 > [**2026 Office Party**](https://noizai.github.io/universal-throat/?mode=party)
 >
@@ -100,6 +101,21 @@ Because sound emerges directly from CGS fluid mechanics and airway geometry rath
     <img src="docs/assets/plate-species.jpg" alt="Plate II — Comparative Vocal Anatomy: Eight Living Species in Pure FDTD (Songbird, Cat, Alligator, Elephant, Wolf, Bullfrog, Elk, Weddell Seal)" width="100%" />
   </a>
 </div>
+
+### 🎶 Animal Singing & Interactive Melody Arranger (Quick-Listen Examples)
+
+Every species' vocal tract can sing arbitrary melodies in tune — zero samples, zero-allocation Rust `plan_creature_song` paired with `CHBC0002` hybrid-phase Bio-Cavity on cats & canines. Open any link below to jump straight to that animal & tune, switch species live mid-song, or expand the built-in **10-row piano-roll arranger** and copy a shareable link:
+
+| Singer | Physical Organ & Acoustic Highlight | Melody | Quick Link |
+|---|---|---|---|
+| 🐱 **Domestic Cat** | Feline "m-ee-aa-ow" glides + `CHBC0002` Bio-Cavity (`4.50` Astra MOS) | *Twinkle, Twinkle, Little Star* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
+| 🐺 **Siberian Husky / Wolf** | Continuous howling glides + breathy canine resonance (`CHBC0002`) | *Ode to Joy* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode) |
+| 🐦 **Songbird (Canary Syrinx)** | Dual-membrane avian syrinx with curved chirp attacks & high trills | *Jingle Bells* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
+| 🐸 **Bullfrog Bass Choir** | Dynamic gular-sac inflation with rhythmic croak-pulse texture | *Pentatonic Melody* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=frog&song=penta) |
+| 🍼 **Kitten** | Scaled `0.62×` toy feline vocal tract & soft high-register mews | *Happy Birthday* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
+| 🦌 **Rocky Mountain Elk** | Coordinated high mountain bugle with guttural phrase-end release | *Mary Had a Little Lamb* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=elk&song=lamb) |
+
+> **Tip:** Add `&arrange=1` (e.g. [open the Cat melody grid](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle&arrange=1)) to open the visual note grid immediately, or click **Share** inside the arranger to copy a custom `&melody=` link.
 
 ---
 

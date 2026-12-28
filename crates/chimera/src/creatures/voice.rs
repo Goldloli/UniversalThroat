@@ -665,12 +665,11 @@ impl CreatureVoice {
                     if !v.is_finite() {
                         v = 0.0;
                     }
-                    // Pure-FDTD for non-cat singing melodies: CHBC0001 Bio-Cavity was trained on
-                    // wild non-melodic calls and degrades sustained melodic pitch/bass on frog,
-                    // alligator, songbird, elephant, elk, seal, and wolf; domestic cat keeps
-                    // Bio-Cavity for its lifelike feline vocal-tract meow timbre.
+                    // CHBC0002 hybrid-phase Bio-Cavity elevates domestic cat & wolf/dog singing
+                    // with lifelike mammalian vocal-tract acoustics while preserving melody; keep
+                    // songbird, frog, elk, elephant, seal, and alligator on pure FDTD for clean pitch.
                     let singing_bypass = matches!(self.call, Some(ActiveCall { source: CallSource::Custom(id), .. }) if id == SONG_CALL_ID)
-                        && self.def.id != "cat";
+                        && !matches!(self.def.id, "cat" | "wolf");
                     if self.bio_cavity_enabled
                         && !singing_bypass
                         && let Some(bc) = self.bio_cavity.as_mut()
