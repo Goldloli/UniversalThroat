@@ -3,6 +3,7 @@ pub mod alligator;
 pub mod asym_glottis;
 pub mod build;
 pub mod cat;
+pub mod clone;
 pub mod elephant;
 pub mod elk;
 pub mod frog;
@@ -13,7 +14,8 @@ pub mod types;
 pub mod voice;
 pub mod wolf;
 
-pub use types::{CreatureDef, CreatureSim};
+pub use clone::CreatureBodyProfile;
+pub use types::{CallPlan, CreatureDef, CreatureSim, CustomCallKey};
 pub use voice::{CreatureTelemetry, CreatureVoice};
 
 use std::sync::LazyLock;

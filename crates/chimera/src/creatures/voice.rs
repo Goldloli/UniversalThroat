@@ -7,12 +7,17 @@
 //! allocate nothing. Parameters and calls are addressed by index ([`CreatureDef::param_index`],
 //! [`CreatureDef::call_index`]).
 
-use super::types::{CallTarget, CreatureDef, CreatureSim, Curve, GateTimes};
+use super::build::dx_min;
+use super::clone::{CreatureBodyProfile, CreatureTimbreFilter, roughness_param_key};
+use super::types::{CallPlan, CallTarget, CreatureDef, CreatureSim, Curve, GateTimes, ParamRole};
 use crate::airway::decimator::Decimator;
-use crate::airway::network::tiny;
+use crate::airway::network::{Tube, tiny};
 use crate::math::{PI, exp, js_max, js_min, js_round, js_sign, pow, sqrt, tanh};
 use serde::ser::{SerializeMap, Serializer};
 use serde::Serialize;
+
+/// Telemetry call id reported while a dynamic/cloned custom call is playing.
+pub const CUSTOM_CALL_ID: &str = "__custom__";
 
 /// Per tube: areas (cm²) and acoustic pressure RMS (dyn/cm², static pressure removed) per node.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -92,9 +97,14 @@ impl Serialize for CreatureTelemetry {
 }
 
 #[derive(Clone, Copy, Debug)]
+enum CallSource {
+    BuiltIn(usize),
+    Custom,
+}
+
+#[derive(Clone, Copy, Debug)]
 struct ActiveCall {
-    /// index into the def's calls
-    call: usize,
+    source: CallSource,
     t0: f64,
     pitch: f64,
     amp: f64,
@@ -123,6 +133,8 @@ pub struct CreatureVoice {
     call_gate: f64,
     pub clock: f64,
     call: Option<ActiveCall>,
+    /// dynamic/cloned call plan when `CallSource::Custom` is active
+    custom_plan: CallPlan,
     /// one-shot events already fired, per key of the active call (preallocated for the longest call)
     fired: Vec<bool>,
     dec: Decimator,
@@ -140,6 +152,12 @@ pub struct CreatureVoice {
     sub: u32,
     /// master trim (performer)
     pub level: f64,
+    /// optional individual body/timbre cloning profile (default = exact identity)
+    body_profile: CreatureBodyProfile,
+    timbre_filter: CreatureTimbreFilter,
+    base_tubes: Vec<(Tube, f64)>,
+    effective_value: Vec<f64>,
+    rough_param: Option<usize>,
 }
 
 impl CreatureVoice {
@@ -159,6 +177,11 @@ impl CreatureVoice {
             });
         }
         let rms_acc: Vec<Vec<f64>> = sim.tubes().iter().map(|(_, t)| vec![0.0; t.n]).collect();
+        let base_tubes: Vec<(Tube, f64)> = match sim.net() {
+            Some(net) => sim.tubes().iter().map(|(_, t)| (*t, net.tube_length[t.index])).collect(),
+            None => Vec::new(),
+        };
+        let rough_param = roughness_param_key(def.id).and_then(|k| def.param_index(k));
         let max_keys = def.calls.iter().map(|c| c.plan.keys.len()).max().unwrap_or(0);
         let dc_hz = sim.dc_block_hz();
         let mut v = CreatureVoice {
@@ -169,12 +192,14 @@ impl CreatureVoice {
             sim,
             target: performer.clone(),
             value: performer.clone(),
+            effective_value: performer.clone(),
             performer,
             gate: 0.0,
             gate_target: 0.0,
             call_gate: 0.0,
             clock: 0.0,
             call: None,
+            custom_plan: CallPlan::default(),
             fired: Vec::with_capacity(max_keys),
             dec: Decimator::new(m),
             ctrl_every,
@@ -189,6 +214,10 @@ impl CreatureVoice {
             rms_count: 0,
             sub: 0,
             level: 1.0,
+            body_profile: CreatureBodyProfile::default(),
+            timbre_filter: CreatureTimbreFilter::new(fs_out),
+            base_tubes,
+            rough_param,
         };
         v.sim.control(&v.value, 0.0, v.ctrl_every as f64 / v.fs);
         if let Some(net) = v.sim.net_mut() {
@@ -210,6 +239,40 @@ impl CreatureVoice {
         &self.value
     }
 
+    /// Apply or reset an individual animal body/timbre profile (zero heap allocation).
+    pub fn set_body_profile(&mut self, profile: CreatureBodyProfile) {
+        self.body_profile = profile.clamped();
+        self.timbre_filter.configure(&self.body_profile);
+        self.apply_tract_scale();
+    }
+
+    pub fn body_profile(&self) -> CreatureBodyProfile {
+        self.body_profile
+    }
+
+    /// Scale airway tube lengths by `body_profile.tract_scale`, hard-clamped above CFL stability.
+    fn apply_tract_scale(&mut self) {
+        let Some(net) = self.sim.net_mut() else { return };
+        let scale = self.body_profile.tract_scale;
+        let min_dx = dx_min(self.fs) * 1.02;
+        for &(t, base_len) in &self.base_tubes {
+            let scaled = if (scale - 1.0).abs() <= 1e-6 {
+                base_len
+            } else {
+                js_max(base_len * scale, t.n as f64 * min_dx)
+            };
+            net.set_tube_length(t, scaled);
+        }
+    }
+
+    fn active_plan(&self) -> Option<&CallPlan> {
+        let c = self.call?;
+        match c.source {
+            CallSource::BuiltIn(idx) => Some(&self.def.calls[idx].plan),
+            CallSource::Custom => Some(&self.custom_plan),
+        }
+    }
+
     /// Set performer parameters by index. Unknown indices and non-finite values are ignored;
     /// params the active call automates take the new value when the call ends.
     pub fn set_params(&mut self, v: &[(usize, f64)]) {
@@ -220,7 +283,7 @@ impl CreatureVoice {
             }
             let v = js_min(d.max, js_max(d.min, x));
             self.performer[k] = v;
-            let owned = self.call.is_some_and(|c| self.def.calls[c.call].plan.owns_mask[k]);
+            let owned = self.active_plan().is_some_and(|p| p.owns_mask.get(k).copied().unwrap_or(false));
             if !owned {
                 self.target[k] = v;
             }
@@ -243,7 +306,24 @@ impl CreatureVoice {
         };
         self.fired.clear();
         self.fired.resize(def.plan.keys.len(), false);
-        self.call = Some(ActiveCall { call, t0: self.clock, pitch, amp });
+        self.call = Some(ActiveCall { source: CallSource::BuiltIn(call), t0: self.clock, pitch, amp });
+    }
+
+    /// Play a dynamic/cloned [`CallPlan`] with optional pitch transposition relative to `pitch_ref`.
+    pub fn play_custom_call(&mut self, plan: CallPlan, pitch_ref: Option<f64>, pitch: Option<f64>, amp: f64) {
+        self.end_call();
+        if plan.keys.is_empty() {
+            return;
+        }
+        let r = pitch_ref.unwrap_or(0.0);
+        let pitch_ratio = match pitch {
+            Some(p) if truthy(p) && truthy(r) => p / r,
+            _ => 1.0,
+        };
+        self.fired.clear();
+        self.fired.resize(plan.keys.len(), false);
+        self.custom_plan = plan;
+        self.call = Some(ActiveCall { source: CallSource::Custom, t0: self.clock, pitch: pitch_ratio, amp });
     }
 
     /// [`play_call`](Self::play_call) by call id (a lookup; no allocation).
@@ -260,7 +340,11 @@ impl CreatureVoice {
     /// End the active call and hand its parameters back to the performer.
     fn end_call(&mut self) {
         if let Some(c) = self.call {
-            for &n in &self.def.calls[c.call].plan.owns {
+            let owns: &[usize] = match c.source {
+                CallSource::BuiltIn(idx) => &self.def.calls[idx].plan.owns,
+                CallSource::Custom => &self.custom_plan.owns,
+            };
+            for &n in owns {
                 self.target[n] = self.performer[n];
             }
         }
@@ -270,7 +354,10 @@ impl CreatureVoice {
 
     pub fn active_call(&self) -> Option<&'static str> {
         let def = self.def;
-        self.call.map(|c| def.calls[c.call].id)
+        self.call.map(|c| match c.source {
+            CallSource::BuiltIn(idx) => def.calls[idx].id,
+            CallSource::Custom => CUSTOM_CALL_ID,
+        })
     }
 
     /// Evaluate the active call's automation at the current clock (writes into targets).
@@ -278,8 +365,15 @@ impl CreatureVoice {
         let Some(c) = self.call else { return };
         let t = self.clock - c.t0;
         let def = self.def;
-        let plan = &def.calls[c.call].plan;
+        let plan = match c.source {
+            CallSource::BuiltIn(idx) => &def.calls[idx].plan,
+            CallSource::Custom => &self.custom_plan,
+        };
         let keys = &plan.keys;
+        if keys.is_empty() {
+            self.end_call();
+            return;
+        }
         let last = &keys[keys.len() - 1];
         if t > last.t + 0.05 {
             self.end_call();
@@ -364,7 +458,28 @@ impl CreatureVoice {
         tiny(&mut self.dc_x);
         tiny(&mut self.dc_y);
         self.sim.flush_tiny();
-        self.sim.control(&self.value, self.gate, dt);
+        self.timbre_filter.flush_tiny();
+        if !self.body_profile.is_default() {
+            let is_custom_call = matches!(self.call, Some(ActiveCall { source: CallSource::Custom, .. }));
+            let p_scale = if is_custom_call { 1.0 } else { self.body_profile.pitch_scale };
+            let r_bias = self.body_profile.roughness_bias;
+            for (i, p) in self.def.params.iter().enumerate() {
+                let mut v = self.value[i];
+                if p.role == Some(ParamRole::Pitch) {
+                    v = js_min(p.max, js_max(p.min, v * p_scale));
+                }
+                if self.rough_param == Some(i) && r_bias.abs() > 1e-6 {
+                    v = js_min(p.max, js_max(p.min, v + r_bias));
+                }
+                self.effective_value[i] = v;
+            }
+            self.sim.control(&self.effective_value, self.gate, dt);
+            if (self.body_profile.tract_scale - 1.0).abs() > 1e-6 {
+                self.apply_tract_scale();
+            }
+        } else {
+            self.sim.control(&self.value, self.gate, dt);
+        }
         let every = self.ctrl_every;
         if let Some(net) = self.sim.net_mut() {
             net.begin_block(every);
@@ -412,6 +527,16 @@ impl CreatureVoice {
                     }
                     if !v.is_finite() {
                         v = 0.0;
+                    }
+                    if self.timbre_filter.is_active() {
+                        v = self.timbre_filter.process(v);
+                        let tv = v.abs();
+                        if tv > 0.88 {
+                            v = js_sign(v) * (0.88 + 0.12 * tanh((tv - 0.88) / 0.12));
+                        }
+                        if !v.is_finite() {
+                            v = 0.0;
+                        }
                     }
                     *o = v as f32;
                     self.out_acc += v * v;

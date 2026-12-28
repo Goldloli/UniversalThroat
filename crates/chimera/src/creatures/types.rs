@@ -9,7 +9,8 @@
 
 use crate::airway::network::{AirwayNetwork, Tube};
 use serde::ser::{SerializeMap, Serializer};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -81,7 +82,7 @@ impl ParamDef {
 }
 
 /// Interpolation from the previous key: linear (default), exponential (for frequencies), or step.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Curve {
     Lin,
@@ -143,6 +144,15 @@ pub struct PlanKey {
     pub curve: Option<Curve>,
 }
 
+/// Dynamic call keyframe deserialized from user/cloned JSON (`{ t, v: { gate, pitch, ... }, curve }`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CustomCallKey {
+    pub t: f64,
+    pub v: BTreeMap<String, f64>,
+    #[serde(default)]
+    pub curve: Option<Curve>,
+}
+
 /// The playback form of a call, computed once per call definition (TS built `owns` and `names`
 /// in `playCall`).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -155,6 +165,52 @@ pub struct CallPlan {
     pub owns: Vec<usize>,
     /// `owns` as a mask over the params
     pub owns_mask: Vec<bool>,
+}
+
+impl CallPlan {
+    /// Resolve dynamic JSON/cloned keyframes against a creature's parameters and events.
+    pub fn from_custom_keys(raw_keys: &[CustomCallKey], params: &[ParamDef], events: &[&'static str]) -> Self {
+        let resolve_target = |n: &str| -> CallTarget {
+            if n == "gate" {
+                CallTarget::Gate
+            } else if let Some(e) = n.strip_prefix('!') {
+                CallTarget::Event(events.iter().position(|x| *x == e))
+            } else if let Some(i) = params.iter().position(|p| p.key == n) {
+                CallTarget::Param(i)
+            } else {
+                CallTarget::Unknown
+            }
+        };
+        let mut sorted: Vec<&CustomCallKey> = raw_keys.iter().filter(|k| k.t.is_finite() && k.t >= 0.0).collect();
+        sorted.sort_by(|a, b| a.t.total_cmp(&b.t));
+        let keys: Vec<PlanKey> = sorted
+            .into_iter()
+            .map(|k| PlanKey {
+                t: k.t,
+                v: k.v.iter().filter(|(_, x)| x.is_finite()).map(|(n, x)| (resolve_target(n), *x)).collect(),
+                curve: k.curve,
+            })
+            .collect();
+        let mut names = Vec::new();
+        let mut owns = Vec::new();
+        for k in &keys {
+            for (n, _) in &k.v {
+                if *n != CallTarget::Unknown && !names.contains(n) {
+                    names.push(*n);
+                }
+                if let CallTarget::Param(i) = n
+                    && !owns.contains(i)
+                {
+                    owns.push(*i);
+                }
+            }
+        }
+        let mut owns_mask = vec![false; params.len()];
+        for &i in &owns {
+            owns_mask[i] = true;
+        }
+        Self { keys, names, owns, owns_mask }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

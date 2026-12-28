@@ -87,3 +87,95 @@ fn every_call_key_resolves() {
         }
     }
 }
+
+#[test]
+fn creature_body_profile_and_custom_call_contract() {
+    use chimera::creatures::types::{CallPlan, Curve, CustomCallKey};
+    use chimera::creatures::voice::CUSTOM_CALL_ID;
+    use chimera::creatures::{CreatureBodyProfile, creature_by_id};
+    use std::collections::BTreeMap;
+
+    chimera::creatures::init();
+
+    // 1. Default body profile must be 100% bit-identical to untouched CreatureVoice
+    for id in ["wolf", "cat", "songbird"] {
+        let def = creature_by_id(id).unwrap();
+        let mut a = CreatureVoice::new(def, 48000.0, &[]);
+        let mut b = CreatureVoice::new(def, 48000.0, &[]);
+        b.set_body_profile(CreatureBodyProfile::default());
+        a.play_call(0, None, 1.0);
+        b.play_call(0, None, 1.0);
+        let mut out_a = vec![0.0f32; 4800];
+        let mut out_b = vec![0.0f32; 4800];
+        a.render(&mut out_a);
+        b.render(&mut out_b);
+        assert_eq!(out_a, out_b, "{id}: default CreatureBodyProfile diverged from baseline");
+    }
+
+    // 2. Non-default profile holds across 16, 48, 96 kHz with zero audio-thread allocation and block-size invariance
+    let profile = CreatureBodyProfile {
+        tract_scale: 0.62,
+        pitch_scale: 1.28,
+        brightness_db: 3.0,
+        roughness_bias: 0.18,
+        eq_gains_db: [-2.0, 1.5, 2.5, -1.0, 2.0, 1.0],
+    };
+    for id in ["wolf", "cat", "songbird"] {
+        let def = creature_by_id(id).unwrap();
+        let p_def = def.params[0].default;
+        let keys = vec![
+            CustomCallKey {
+                t: 0.0,
+                v: BTreeMap::from([("gate".into(), 0.0), ("pitch".into(), p_def * 0.85)]),
+                curve: None,
+            },
+            CustomCallKey {
+                t: 0.08,
+                v: BTreeMap::from([("gate".into(), 0.95), ("pitch".into(), p_def * 1.15)]),
+                curve: Some(Curve::Exp),
+            },
+            CustomCallKey {
+                t: 0.24,
+                v: BTreeMap::from([("gate".into(), 0.0), ("pitch".into(), p_def * 0.80)]),
+                curve: Some(Curve::Exp),
+            },
+        ];
+        let plan = CallPlan::from_custom_keys(&keys, &def.params, &def.events);
+        assert_eq!(plan.keys.len(), 3);
+
+        for fs in [16000.0, 48000.0, 96000.0] {
+            let mut v = CreatureVoice::new(def, fs, &[]);
+            v.set_body_profile(profile);
+            v.play_custom_call(plan.clone(), Some(p_def), Some(p_def * 1.25), 0.9);
+            assert_eq!(v.active_call(), Some(CUSTOM_CALL_ID));
+
+            let mut buf = vec![0.0f32; 4096];
+            let mut tel = v.new_telemetry();
+            v.render(&mut buf[..128]);
+            v.telemetry(&mut tel);
+            let before = allocs();
+            v.set_body_profile(profile);
+            v.render(&mut buf);
+            v.telemetry(&mut tel);
+            assert_eq!(allocs() - before, 0, "{id} at {fs} Hz allocated with body profile + custom call");
+            assert!(buf.iter().all(|s| s.is_finite()), "{id} at {fs} Hz produced non-finite samples");
+            let peak = buf.iter().fold(0.0f32, |m, &x| m.max(x.abs()));
+            assert!(peak > 1e-4 && peak <= 1.05, "{id} at {fs} Hz unexpected peak {peak}");
+        }
+
+        // Block-size invariance at 48 kHz
+        let mut v1 = CreatureVoice::new(def, 48000.0, &[]);
+        let mut v2 = CreatureVoice::new(def, 48000.0, &[]);
+        v1.set_body_profile(profile);
+        v2.set_body_profile(profile);
+        v1.play_custom_call(plan.clone(), Some(p_def), None, 1.0);
+        v2.play_custom_call(plan, Some(p_def), None, 1.0);
+        let mut b1 = vec![0.0f32; 2048];
+        let mut b2 = vec![0.0f32; 2048];
+        v1.render(&mut b1);
+        for chunk in b2.chunks_mut(73) {
+            v2.render(chunk);
+        }
+        assert_eq!(b1, b2, "{id}: block-size invariance failed with body profile + custom call");
+    }
+}

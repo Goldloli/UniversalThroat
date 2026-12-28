@@ -47,6 +47,7 @@ class ChimeraProcessor extends AudioWorkletProcessor {
   private blocks = 0;
   private load = 0;
   private creature: CreatureInfo | null = null;
+  private customCallId = "__custom__";
   // Speak Web Worker PCM streaming state (Play / Sing / Beatbox / Creature stay on `this.x.engine_render`).
   private speakPort: MessagePort | null = null;
   private readonly speakRing = new SpeakPcmRing();
@@ -268,8 +269,21 @@ class ChimeraProcessor extends AudioWorkletProcessor {
         break;
       case "creature":
         this.creature = m.id === "human" ? (x.engine_set_human(h), null) : this.engineJson<CreatureInfo>("engine_set_creature", { id: m.id, params: m.params ?? {} });
+        this.customCallId = "__custom__";
         this.postReady();
         break;
+      case "creatureBody": {
+        if (!this.creature || typeof x.engine_set_creature_body !== "function") break;
+        const p = m.profile ?? {
+          tractScale: 1,
+          pitchScale: 1,
+          brightnessDb: 0,
+          roughnessBias: 0,
+          eqGainsDb: [0, 0, 0, 0, 0, 0],
+        };
+        this.engineJson("engine_set_creature_body", p as unknown as Record<string, unknown>);
+        break;
+      }
       case "cparams": {
         const c = this.creature;
         if (!c) break;
@@ -282,6 +296,17 @@ class ChimeraProcessor extends AudioWorkletProcessor {
       case "call": {
         const i = this.creature ? this.creature.calls.indexOf(m.id) : -1;
         if (i >= 0) x.engine_play_call(h, i, m.pitch ?? NaN, m.amp ?? NaN);
+        break;
+      }
+      case "customCall": {
+        if (!this.creature || typeof x.engine_play_custom_call !== "function") break;
+        this.customCallId = m.id || "__custom__";
+        this.engineJson("engine_play_custom_call", {
+          keys: m.keys,
+          pitchRef: m.pitchRef,
+          pitch: m.pitch,
+          amp: m.amp,
+        });
         break;
       }
       case "stopCall":
@@ -500,7 +525,17 @@ class ChimeraProcessor extends AudioWorkletProcessor {
     }
     const source: Record<string, number> = {};
     for (const k of c.sources) source[k] = b[o++];
-    return { kind: "creature", id: c.id, params, gate, outRms, clock, tubes, source, call: call >= 0 ? c.calls[call] : null };
+    return {
+      kind: "creature",
+      id: c.id,
+      params,
+      gate,
+      outRms,
+      clock,
+      tubes,
+      source,
+      call: call >= 0 ? c.calls[call] : call === -3 ? this.customCallId : null,
+    };
   }
 }
 

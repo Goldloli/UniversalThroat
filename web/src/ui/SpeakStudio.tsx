@@ -58,6 +58,7 @@ import { skippedLines } from "./skipped.ts";
 import { BEAT_PRESETS, BEAT_SOUNDS, CREATURES, creatureById, getAssetDownloadState, subscribeAssetDownload, tokenizeIpa, type CreatureDef, type Emotion } from "../wasm/engine.ts";
 import { orderedCreatures } from "./creatureVisuals.ts";
 import { useLiveCreature } from "./creatureLive.ts";
+import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
 import { setUiLang, uiText, useUiLang, type UiLang } from "./i18n.ts";
 import { ChristmasGarland, ChristmasSnowCanvas, SantaHatIcon, SnowflakeIcon } from "./components/ChristmasDecor.tsx";
 import { VoiceAccessoryIcon } from "./components/VoiceAccessoryIcon.tsx";
@@ -1483,6 +1484,8 @@ export function SpeakStudio() {
                   </button>
                 </div>
               </section>
+
+              <CreatureCloneStudio />
 
               <section className="st-card st-voices" aria-label={t.creatureSpeciesTitle}>
                 <div className="st-section-head">

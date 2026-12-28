@@ -3,7 +3,7 @@ import type { HumanArtic } from "../wasm/types.ts";
 import type { VoiceSource, SpeechTuning, VoiceProfile, VoiceTelemetry } from "../wasm/types.ts";
 import type { Intonation, Segment, PlannedSegment } from "../wasm/types.ts";
 import type { Gesture } from "../wasm/types.ts";
-import type { CreatureTelemetry } from "../wasm/types.ts";
+import type { CallKey, CreatureBodyProfile, CreatureTelemetry } from "../wasm/types.ts";
 import type { BeatStep, BodyMix } from "../wasm/types.ts";
 
 export interface PhraseMsg {
@@ -44,6 +44,8 @@ export type ToWorklet =
   | { type: "creature"; id: string; params?: Record<string, number> }
   | { type: "cparams"; values: Record<string, number> }
   | { type: "call"; id: string; pitch?: number; amp?: number }
+  | { type: "creatureBody"; profile: CreatureBodyProfile | null }
+  | { type: "customCall"; id?: string; keys: CallKey[]; pitchRef?: number; pitch?: number; amp?: number }
   | { type: "stopCall" }
   /** beatbox sequencer: any subset of its state */
   | { type: "beat"; steps?: (BeatStep | null)[]; bpm?: number; swing?: number; playing?: boolean; preset?: string | null }
