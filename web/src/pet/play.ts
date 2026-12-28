@@ -15,7 +15,7 @@ const phase = el("#phase"), title = el("h1"), story = el("#story");
 const listen = el("#listen") as HTMLButtonElement;
 const mine = el("#mine") as HTMLButtonElement;
 const choices = el("#choices");
-const shareExp = document.querySelector<HTMLAnchorElement>("#share-exp");
+const shareExp = document.querySelector<HTMLElement>("#share-exp");
 const input = el("input") as HTMLInputElement;
 const room = el(".room");
 const letters = ["A","B","C"];

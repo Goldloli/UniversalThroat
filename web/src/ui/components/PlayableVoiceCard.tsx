@@ -683,7 +683,19 @@ export function PlayableVoiceCard() {
         />
       </div>
 
-      {statusMsg && <div className="playable-status">{statusMsg}</div>}
+      {statusMsg && (
+        <div className="playable-status">
+          {statusMsg}{" "}
+          <a
+            href="https://github.com/babysor/UniversalThroat"
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "#f5b942", textDecoration: "underline", marginLeft: 6 }}
+          >
+            ★ Star on GitHub
+          </a>
+        </div>
+      )}
       {errorMsg && (
         <div className="playable-error" role="alert">
           {errorMsg}
