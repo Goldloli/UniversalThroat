@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: "🌐 Live 3D Studio (Zero Install / 浏览器零安装直玩)"
+  - name: "🌐 Live 3D Studio (Zero Install · 100% Offline WebGPU)"
     url: https://noizai.github.io/universal-throat/
-    about: Try 100% browser-side WebGPU speech, singing & 5s voice cloning directly in Chrome/Edge before filing setup issues.
-  - name: "📦 Legacy v1 Archive (2021 PyTorch / 旧版归档)"
-    url: https://github.com/babysor/MockingBird/tree/v1-legacy
-    about: The 2021 SV2TTS codebase is archived on the v1-legacy branch and no longer maintained; please switch to v2.
-  - name: "📖 中文文档 (README_ZH)"
-    url: https://github.com/babysor/MockingBird/blob/main/docs/README_ZH.md
-    about: Read the Chinese v2 migration guide, CLI usage & OpenAI-compatible API docs.
-  - name: "📖 日本語ドキュメント (README_JA)"
-    url: https://github.com/babysor/MockingBird/blob/main/docs/README_JA.md
-    about: 日本語のガイド・CLI・OpenAI 互換 API ドキュメントを読む。
+    about: Try real-time 3D vocal-tract speech, 5s browser voice cloning, FDTD beatbox & 8 living species before filing setup issues.
+  - name: "🎹 Play the Voice (Live 67-Byte Gesture Mode)"
+    url: https://noizai.github.io/universal-throat/?mode=sing
+    about: Play "You came back." live with M / O / X lip & nasal gestures, replay as a 3-voice choir, and export your 67-byte gesture file.
+  - name: "📦 Legacy v1 Archive (2021 PyTorch / SV2TTS)"
+    url: https://github.com/babysor/UniversalThroat/tree/v1-legacy
+    about: The 2021 MockingBird v1 PyTorch codebase is archived on v1-legacy and no longer maintained. Please use Universal Throat v2.
+  - name: "📖 Documentation (English / 中文 / 日本語)"
+    url: https://github.com/babysor/UniversalThroat#readme
+    about: Read the v2 architecture, benchmarks, CLI usage, and OpenAI-compatible REST API reference.

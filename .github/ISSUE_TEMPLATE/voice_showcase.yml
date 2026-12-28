@@ -1,50 +1,43 @@
-name: "🎙️ Share a Sculpted Voice (.voice.json) / 分享你捏出的物理声线"
-description: "Share a cloned or sculpted vocal-tract anatomy recipe (~700 bytes of geometry, zero recorded audio)."
-title: "[Voice]: "
-labels: ["voice-showcase"]
+name: "🎙️ Share a Playable Gesture (67 B) or Sculpted Voice (.voice.json)"
+description: "Share a 67-byte playable gesture performance or a ~700-byte pure-physical vocal-tract recipe (zero recorded audio)."
+title: "[Showcase]: "
+labels: ["voice-showcase", "v2"]
 body:
   - type: markdown
     attributes:
       value: |
-        Welcome to the **Voice Shelf / 物理声线陈列室**!
-        Sculpt a throat like a character creator — every `.voice.json` is just a **~700-byte anatomy recipe** (tract length, soft-tissue walls, glottis dynamics) with zero recorded audio, so anyone can load it in the browser and make it speak or sing.
-        像捏脸一样捏喉咙——每个 `.voice.json` 只是一张约 **700 字节的纯物理声道解剖配方**，不含一毫秒录音，欢迎分享你克隆或捏出的有趣声线！
+        Welcome to the **Universal Throat Showcase**!
+        Both **67-byte playable gesture files** (`Atlas-Hum.json`) and **~700-byte `.voice.json` vocal-tract recipes** contain zero recorded audio — just pure physical geometry and articulation timings that anyone can replay in the browser.
 
-  - type: input
-    id: voice_name
+  - type: dropdown
+    id: kind
     attributes:
-      label: "Voice Name & Style / 声线名称与风格"
-      placeholder: "深夜电台男低音 / Warm Baritone Narrator"
+      label: "Submission Type"
+      options:
+        - "Playable Gesture File (67-byte JSON for Play the Voice)"
+        - "Sculpted / Cloned Voice Profile (~700-byte .voice.json)"
     validations:
       required: true
 
-  - type: dropdown
-    id: languages
+  - type: input
+    id: title_name
     attributes:
-      label: "Best Languages / 适用语言"
-      multiple: true
-      options:
-        - "Mandarin (中文)"
-        - "English"
-        - "Japanese (日本語)"
-        - "Singing / 唱歌"
-        - "Cross-Species / 创意声道"
+      label: "Name & Style"
+      placeholder: "e.g. Warm Baritone Narrator / Syncopated Hum Choir"
     validations:
       required: true
 
   - type: textarea
-    id: profile_json
+    id: payload_json
     attributes:
-      label: ".voice.json Content / 粘贴 700 字节物理参数 JSON"
+      label: "JSON Payload (Gesture or .voice.json)"
       render: json
-      placeholder: '{"base":{"female":0,"child":0}, ...}'
+      placeholder: '{"v":1,"score":"atlas-120-0","body":"M","events":[[480,1],[660,0]]}'
     validations:
       required: true
 
   - type: textarea
     id: notes
     attributes:
-      label: "Notes or Demo Link / 捏声心得或试听链接"
-      placeholder: "Optional: recommended emotion, speaking rate, pitch range, or a short preview clip URL."
-    validations:
-      required: false
+      label: "Notes (Optional)"
+      placeholder: "Tips on how to play it, which voice/body works best, or a short clip link."

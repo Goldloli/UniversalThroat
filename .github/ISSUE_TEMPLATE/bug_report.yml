@@ -1,21 +1,22 @@
-name: "🐛 Bug Report / 问题反馈"
-description: "Report a bug in v2 / Universal Throat (v1-legacy is archived)."
+name: "🐛 Bug Report"
+description: "Report a bug in Universal Throat v2 (Rust / WASM SIMD128 / WebGPU)."
 title: "[Bug]: "
-labels: ["bug"]
+labels: ["bug", "v2"]
 body:
   - type: markdown
     attributes:
       value: |
-        > **Notice / 提示**：2021 年旧版 **v1 (`v1-legacy`)** 的 PyTorch / CUDA 环境问题已停止维护。请确保你正在使用 **v2**；网页版问题请尽量附带浏览器版本与 WebGPU 信息。
+        > **Note:** The 2021 PyTorch **v1 (`v1-legacy`)** branch is archived and no longer maintained. Please confirm you are running **Universal Throat v2**.
 
   - type: dropdown
     id: surface
     attributes:
-      label: "Running Environment / 运行环境"
+      label: "Runtime Surface"
       options:
-        - "Live 3D Studio (Browser WebGPU)"
+        - "Live 3D Studio (Browser WebGPU / WASM)"
+        - "Play the Voice (?mode=sing)"
+        - "Browser Voice Cloning (5s WebGPU)"
         - "Local Web Dev (cd web && bun run dev)"
-        - "Browser Voice Cloning (WebGPU)"
         - "Native Rust CLI (chimera-cli)"
         - "FastAPI REST Server (tools/api-server)"
         - "DAW Plugin (CLAP / VST3 / AU)"
@@ -25,41 +26,41 @@ body:
   - type: dropdown
     id: modality
     attributes:
-      label: "Language / Modality / 语言与模态"
+      label: "Modality / Subsystem"
       options:
-        - "English Speech"
-        - "Mandarin Speech (中文)"
-        - "Japanese Speech (日本語)"
-        - "Voice Cloning (声音克隆)"
-        - "Singing / Beatbox"
-        - "Bestiary / Creatures (跨物种)"
-        - "3D Anatomy / UI"
+        - "Play the Voice (Live M/O/X Gestures & Choir)"
+        - "Speech (EN / ZH / JA / IPA)"
+        - "Voice Cloning (.voice.json / WebGPU)"
+        - "Pure-FDTD Beatbox"
+        - "8 Living Species (Cross-Species)"
+        - "3D CT Anatomy & Telemetry UI"
+        - "Audio Engine / Sample Rate / Latency"
     validations:
       required: true
 
   - type: input
     id: env
     attributes:
-      label: "OS, Browser & GPU / 系统、浏览器与显卡"
-      placeholder: "macOS 15 / Chrome 131 / Apple M3 (WebGPU enabled)"
+      label: "Browser / OS / Device"
+      placeholder: "e.g. Chrome 134 on macOS 15 (Apple M3), Safari on iOS 18, or Ubuntu 24.04 + Rust 1.85"
     validations:
       required: true
 
   - type: textarea
-    id: steps
+    id: repro
     attributes:
-      label: "Steps to Reproduce & Expected Behavior / 复现步骤与预期表现"
+      label: "Steps to Reproduce"
       placeholder: |
-        1. Open / Run ...
-        2. Select voice / input text ...
-        3. Expected ... but got ...
+        1. Open ...
+        2. Click / press ...
+        3. Observe ...
     validations:
       required: true
 
   - type: textarea
-    id: logs
+    id: expected
     attributes:
-      label: "Console Logs / Error Output / 报错日志或截图"
-      placeholder: "Paste browser DevTools console logs, CLI stderr, or drag screenshots here."
+      label: "Expected vs Actual Behavior"
+      placeholder: "What did you expect to hear or see, and what happened instead? Attach console logs or a 67-byte gesture / .voice.json file if relevant."
     validations:
-      required: false
+      required: true
