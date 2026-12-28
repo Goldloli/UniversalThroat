@@ -282,12 +282,13 @@ function createTemplatePack(speciesId: CloneSpeciesId, name: string, breed?: Bre
   const def = creatureById(speciesId);
   const preferredCall = breed?.showcaseCall ?? (speciesId === "wolf" ? "bark" : speciesId === "cat" ? "meow" : "chirps");
   const builtIn = def?.calls.find((c) => c.id === preferredCall) ?? def?.calls[0];
-  const rawKeys = builtIn?.keys ?? [];
+  const useShowcase = Boolean(breed?.showcaseKeys?.length);
+  const rawKeys = useShowcase ? breed!.showcaseKeys! : (builtIn?.keys ?? []);
   const meta = speciesTimelineMeta(speciesId);
-  const pMul = breed ? breed.body.pitchScale : speciesId === "wolf" ? 1.22 : 1.0;
+  const pMul = useShowcase ? 1.0 : breed ? breed.body.pitchScale : speciesId === "wolf" ? 1.22 : 1.0;
   // Ensure every key carries gate, pitch, primary & secondary so all visual tracks are draggable
   let curGate = 0;
-  let curPitch = (builtIn?.pitchRef ?? (speciesId === "wolf" ? 280 : speciesId === "cat" ? 640 : 2800)) * pMul;
+  let curPitch = (useShowcase ? (breed!.showcasePitchRef ?? 460) : (builtIn?.pitchRef ?? (speciesId === "wolf" ? 280 : speciesId === "cat" ? 640 : 2800))) * pMul;
   let curPrim = 0.5;
   let curSec = 0.35;
   const keys: CallKey[] = rawKeys.slice(0, 24).map((k, idx) => {
@@ -903,7 +904,15 @@ export function CreatureCloneStudio() {
     if (activePack && activePack.speciesId === breed.speciesId) {
       updateActivePack((p) => ({ ...p, body: bodyCopy }), true);
     }
-    playCall(breed.showcaseCall);
+    if (breed.showcaseKeys?.length) {
+      playCustomCall({
+        id: `breed:${breed.id}`,
+        keys: breed.showcaseKeys,
+        pitchRef: breed.showcasePitchRef,
+      });
+    } else {
+      playCall(breed.showcaseCall);
+    }
   };
 
   const updateActivePack = (updater: (p: CreatureClonePack) => CreatureClonePack, persist: boolean) => {

@@ -132,6 +132,11 @@ export function voiceCloneModelUrl(): string {
   return typeof window !== "undefined" ? new URL(versioned, window.location.origin).href : versioned;
 }
 
+/** Fetch & gunzip the optional `CHBC0001`/`CHBC0002` streaming Bio-Cavity weights (`bio-cavity.chbc.gz`) with CDN + local fallback, cache-busting, and gzip-header guard. */
+export async function fetchBioCavityBytes(): Promise<Uint8Array> {
+  return fetchGzBytes(`${DATA_BASE}bio-cavity.chbc.gz`, true);
+}
+
 export interface AssetDownloadState {
   active: boolean;
   phase: "idle" | "downloading" | "initializing";

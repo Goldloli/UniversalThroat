@@ -2113,73 +2113,214 @@
   box-shadow: 0 3px 16px var(--coral-glow);
 }
 
-.st-creature-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.st-creature-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.st-creature-card {
+.st-creature-pill {
   appearance: none;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 9px 8px 8px;
-  border-radius: 12px;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
   cursor: pointer;
-  text-align: center;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 120ms ease;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
 }
 
-.st-creature-card:hover {
+.st-creature-pill:hover {
   border-color: var(--line-mid);
   background: var(--surface-hover);
   color: var(--ivory);
 }
 
-.st-creature-card.active {
+.st-creature-pill.active {
   border-color: var(--coral-border);
   background: var(--coral-soft);
   color: var(--ivory);
   box-shadow: 0 0 0 1px rgba(255, 107, 129, 0.16);
 }
 
-.st-creature-emoji {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 44px;
-  font-size: 30px;
+.st-creature-pill-emoji {
+  font-size: 14px;
   line-height: 1;
-  transition: transform 140ms ease;
 }
 
-.st-creature-card:hover .st-creature-emoji,
-.st-creature-card.active .st-creature-emoji {
-  transform: scale(1.1);
-}
-
-.st-creature-card-name {
+.st-creature-pill-name {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ivory);
-  line-height: 1.2;
+  color: inherit;
+  white-space: nowrap;
 }
 
-.st-creature-card-latin {
-  font-size: 10px;
-  font-style: italic;
-  color: var(--quiet);
-  line-height: 1.2;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* ── Animal Singing & Interactive Melody Arranger ─────────────────────────── */
+.st-sing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-sing-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.st-sing-play-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.st-sing-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.st-sing-preset-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.st-sing-preset-chip:hover {
+  border-color: var(--line-mid);
+  background: var(--surface-hover);
+  color: var(--ivory);
+}
+
+.st-sing-preset-chip.active {
+  border-color: var(--coral-border);
+  background: var(--coral-soft);
+  color: var(--ivory);
+}
+
+.st-sing-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.st-sing-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.st-sing-slider-lbl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.st-sing-arranger {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.st-sing-arranger-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.st-sing-grid-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.st-sing-grid {
+  display: grid;
+  row-gap: 3px;
+  column-gap: 3px;
+  align-items: center;
+}
+
+.st-sing-row-wrap {
+  display: contents;
+}
+
+.st-sing-note-lbl {
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--muted);
+  text-align: right;
+  padding-right: 4px;
+  user-select: none;
+}
+
+.st-sing-cell {
+  appearance: none;
+  height: 18px;
+  min-width: 22px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  cursor: pointer;
+  padding: 0;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+
+.st-sing-cell.bar {
+  border-left-color: var(--line-mid);
+}
+
+.st-sing-cell:hover {
+  border-color: var(--line-mid);
+  background: var(--surface-hover);
+}
+
+.st-sing-cell.on {
+  border-color: var(--coral-border);
+  background: var(--coral, #ff6b81);
+}
+
+.st-sing-beat-btn {
+  appearance: none;
+  height: 20px;
+  min-width: 22px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ivory);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.st-sing-beat-btn.rest {
+  color: var(--muted);
+}
+
+.st-sing-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
 .st-creature-role {

@@ -127,6 +127,82 @@ fn warm_creature_voice_with_bio_cavity_does_not_allocate() {
 }
 
 #[test]
+fn all_creatures_sing_zero_alloc_pitch_tracked_and_block_invariant() {
+    use chimera::creatures::{CreatureNote, CreatureSongOpts, SONG_CALL_ID};
+
+    chimera::creatures::init();
+    let melody = [
+        CreatureNote { midi: 60.0, beats: 0.75 },
+        CreatureNote { midi: 64.0, beats: 0.75 },
+        CreatureNote { midi: 67.0, beats: 1.5 },
+        CreatureNote { midi: 0.0, beats: 0.25 },
+        CreatureNote { midi: 72.0, beats: 1.0 },
+    ];
+    let opts = CreatureSongOpts { bpm: 120.0, key_shift: 0.0 };
+
+    for def in CREATURES.iter() {
+        let pitch_key = match def.id {
+            "elephant" => "lipPitch",
+            "elk" => "whistlePitch",
+            _ => "pitch",
+        };
+        let p_idx = def.param_index(pitch_key).unwrap();
+
+        let mut v = CreatureVoice::new(def, 48000.0, &[]);
+        let mut tel = v.new_telemetry();
+        let mut buf = vec![0.0f32; 48000 * 3];
+        assert!(v.play_song(&melody, opts), "{} failed to plan song", def.id);
+        assert_eq!(v.active_call(), Some(SONG_CALL_ID));
+
+        let before = allocs();
+        let mut pitch_at = [0.0f64; 4];
+        let probe_times = [0.25, 0.62, 1.10, 2.05];
+        let mut next_probe = 0usize;
+        let mut pos = 0usize;
+        while pos < buf.len() {
+            let end = (pos + 128).min(buf.len());
+            v.render(&mut buf[pos..end]);
+            pos = end;
+            let t = pos as f64 / 48000.0;
+            if next_probe < probe_times.len() && t >= probe_times[next_probe] {
+                v.telemetry(&mut tel);
+                assert_eq!(tel.call, Some(SONG_CALL_ID), "{} dropped song early at {t}s", def.id);
+                pitch_at[next_probe] = v.values()[p_idx];
+                next_probe += 1;
+            }
+        }
+        v.telemetry(&mut tel);
+        assert_eq!(tel.call, None, "{} song did not finish", def.id);
+        assert_eq!(allocs() - before, 0, "{} singing allocated during render/telemetry", def.id);
+        assert!(
+            pitch_at[1] > pitch_at[0] * 1.15 && pitch_at[2] > pitch_at[1] * 1.10 && pitch_at[3] > pitch_at[2] * 1.20,
+            "{}: expected ascending pitches, got {:?}",
+            def.id,
+            pitch_at
+        );
+        assert!(buf.iter().all(|x| x.is_finite()), "{} produced non-finite singing samples", def.id);
+        let rms = (buf.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>() / buf.len() as f64).sqrt();
+        assert!(rms > 0.005, "{} singing too quiet (rms={rms})", def.id);
+
+        let mut v_alt = CreatureVoice::new(def, 48000.0, &[]);
+        v_alt.play_song(&melody, opts);
+        let mut buf_alt = vec![0.0f32; 48000];
+        for chunk in buf_alt.chunks_mut(37) {
+            v_alt.render(chunk);
+        }
+        assert_eq!(&buf[..buf_alt.len()], &buf_alt[..], "{} singing depended on block size", def.id);
+
+        for fs in [16000.0, 96000.0] {
+            let mut v_fs = CreatureVoice::new(def, fs, &[]);
+            v_fs.play_song(&melody[..2], opts);
+            let mut out_fs = vec![0.0f32; (fs * 0.5) as usize];
+            v_fs.render(&mut out_fs);
+            assert!(out_fs.iter().all(|x| x.is_finite()), "{} non-finite singing at {fs} Hz", def.id);
+        }
+    }
+}
+
+#[test]
 fn creature_body_profile_and_custom_call_contract() {
     use chimera::creatures::types::{CallPlan, Curve, CustomCallKey};
     use chimera::creatures::voice::CUSTOM_CALL_ID;

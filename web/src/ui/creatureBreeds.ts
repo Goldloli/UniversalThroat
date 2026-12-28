@@ -7,8 +7,55 @@
  * Maine Coon, brachycephalic British Shorthair/Persian to reedy nasal Siamese).
  */
 
-import type { CreatureBodyProfile } from "../wasm/types.ts";
+import type { CallKey, CreatureBodyProfile } from "../wasm/types.ts";
 import type { CloneSpeciesId } from "./creatureCloneDsp.ts";
+
+interface DogBarkPulse {
+  t0: number;
+  dur: number;
+  f0Start: number;
+  f0Peak: number;
+  f0End: number;
+  mouth: number;
+  tongue: number;
+  roughOn: number;
+  roughMid: number;
+  roughOff: number;
+  press: number;
+  nasal?: number;
+}
+
+/**
+ * Build a multi-bark CallKey sequence aligned to real canine bark acoustics (`esc50` / `fsd_bark`
+ * CHBC0002 manifold: crisp 26ms jaw snap, steady/arched 350–915 Hz bark pitch instead of low
+ * growl drop, neutral tongue 0.46–0.56, and natural inter-bark cadence asymmetry).
+ */
+function makeDogBarkKeys(pulses: DogBarkPulse[]): CallKey[] {
+  const keys: CallKey[] = [];
+  for (const p of pulses) {
+    const t0 = p.t0;
+    const nasal = p.nasal ?? 0.04;
+    const tAtt = t0 + Math.min(0.026, p.dur * 0.20);
+    const tPk1 = t0 + p.dur * 0.40;
+    const tPk2 = t0 + p.dur * 0.70;
+    const tTail = t0 + p.dur * 0.88;
+    const tRel = t0 + p.dur;
+    keys.push({ t: t0, v: { gate: 0.0, pitch: p.f0Start, mouth: 0.22, tongue: p.tongue - 0.04, rough: p.roughOn, nasal, pressure: 11.5 } });
+    keys.push({ t: tAtt, v: { gate: 0.96, pitch: p.f0Peak * 0.95, mouth: p.mouth * 0.82, tongue: p.tongue + 0.01, rough: p.roughOn, nasal, pressure: p.press * 0.90 }, curve: "exp" });
+    keys.push({ t: tPk1, v: { gate: 1.0, pitch: p.f0Peak, mouth: p.mouth, tongue: p.tongue + 0.03, rough: p.roughMid, nasal, pressure: p.press }, curve: "exp" });
+    keys.push({ t: tPk2, v: { gate: 0.88, pitch: p.f0Peak * 0.96, mouth: p.mouth * 0.64, tongue: p.tongue - 0.02, rough: p.roughOff, nasal, pressure: p.press * 0.70 }, curve: "exp" });
+    keys.push({ t: tTail, v: { gate: 0.42, pitch: p.f0End * 1.03, mouth: 0.32, tongue: p.tongue - 0.04, rough: Math.min(0.80, p.roughOff + 0.05), nasal, pressure: 13.0 }, curve: "exp" });
+    keys.push({ t: tRel, v: { gate: 0.0, pitch: p.f0End, mouth: 0.20, tongue: p.tongue - 0.05, rough: p.roughOff, nasal, pressure: 9.0 }, curve: "exp" });
+  }
+  return keys;
+}
+
+/** Realistic canine bark contour for the default Wolf/Dog "Bark" button (verified with CHBC0002). */
+export const WOLF_DEFAULT_BARK_PITCH_REF = 460;
+export const WOLF_DEFAULT_BARK_KEYS: CallKey[] = makeDogBarkKeys([
+  { t0: 0.05, dur: 0.175, f0Start: 410, f0Peak: 475, f0End: 400, mouth: 0.95, tongue: 0.49, roughOn: 0.60, roughMid: 0.51, roughOff: 0.57, press: 27.5, nasal: 0.03 },
+  { t0: 0.38, dur: 0.195, f0Start: 390, f0Peak: 455, f0End: 375, mouth: 0.97, tongue: 0.48, roughOn: 0.63, roughMid: 0.54, roughOff: 0.60, press: 28.0, nasal: 0.03 },
+]);
 
 export interface BreedPreset {
   id: string;
@@ -18,6 +65,9 @@ export interface BreedPreset {
   tag: { zh: string; en: string; ja: string };
   /** Built-in call id that best showcases this breed's signature voice. */
   showcaseCall: string;
+  /** Optional breed-authentic CallKey contour (used for crisp canine barks calibrated to CHBC0002). */
+  showcaseKeys?: CallKey[];
+  showcasePitchRef?: number;
   body: CreatureBodyProfile;
 }
 
@@ -30,15 +80,21 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     name: { zh: "吉娃娃 / 博美", en: "Chihuahua / Pom", ja: "チワワ / ポメ" },
     tag: { zh: "超小型·尖亮连吠", en: "Toy · high yip", ja: "超小型・高音" },
     showcaseCall: "bark",
+    showcasePitchRef: 810,
+    showcaseKeys: makeDogBarkKeys([
+      { t0: 0.04, dur: 0.115, f0Start: 730, f0Peak: 825, f0End: 690, mouth: 0.88, tongue: 0.54, roughOn: 0.56, roughMid: 0.48, roughOff: 0.54, press: 25.5, nasal: 0.05 },
+      { t0: 0.23, dur: 0.148, f0Start: 785, f0Peak: 915, f0End: 740, mouth: 0.94, tongue: 0.56, roughOn: 0.58, roughMid: 0.50, roughOff: 0.58, press: 27.5, nasal: 0.06 },
+      { t0: 0.51, dur: 0.100, f0Start: 700, f0Peak: 780, f0End: 650, mouth: 0.82, tongue: 0.52, roughOn: 0.54, roughMid: 0.46, roughOff: 0.52, press: 23.0, nasal: 0.04 },
+    ]),
     body: {
-      tractScale: 0.42,
-      muzzleRatio: 0.76,
-      pitchScale: 1.92,
-      brightnessDb: 2.6,
-      roughnessBias: -0.20,
-      nasalBias: 0.04,
-      softness: 0.06,
-      eqGainsDb: [-3.6, -2.6, 0.4, 2.6, 2.0, 0.8],
+      tractScale: 0.45,
+      muzzleRatio: 0.78,
+      pitchScale: 1.85,
+      brightnessDb: 1.4,
+      roughnessBias: -0.14,
+      nasalBias: 0.0,
+      softness: 0.08,
+      eqGainsDb: [-3.0, -1.8, 0.8, 1.4, 0.6, -0.4],
     },
   },
   {
@@ -48,15 +104,21 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     name: { zh: "泰迪 / 比熊", en: "Toy Poodle / Bichon", ja: "トイプードル" },
     tag: { zh: "小型·清脆活泼", en: "Small · crisp", ja: "小型・軽快" },
     showcaseCall: "bark",
+    showcasePitchRef: 685,
+    showcaseKeys: makeDogBarkKeys([
+      { t0: 0.04, dur: 0.130, f0Start: 610, f0Peak: 685, f0End: 590, mouth: 0.90, tongue: 0.53, roughOn: 0.55, roughMid: 0.47, roughOff: 0.52, press: 26.0, nasal: 0.05 },
+      { t0: 0.26, dur: 0.150, f0Start: 650, f0Peak: 745, f0End: 625, mouth: 0.94, tongue: 0.54, roughOn: 0.57, roughMid: 0.49, roughOff: 0.55, press: 27.5, nasal: 0.05 },
+      { t0: 0.55, dur: 0.115, f0Start: 590, f0Peak: 660, f0End: 560, mouth: 0.86, tongue: 0.51, roughOn: 0.54, roughMid: 0.46, roughOff: 0.52, press: 24.0, nasal: 0.04 },
+    ]),
     body: {
-      tractScale: 0.54,
-      muzzleRatio: 0.85,
-      pitchScale: 1.58,
-      brightnessDb: 2.2,
+      tractScale: 0.56,
+      muzzleRatio: 0.86,
+      pitchScale: 1.54,
+      brightnessDb: 1.4,
       roughnessBias: -0.10,
-      nasalBias: 0.08,
-      softness: 0.05,
-      eqGainsDb: [-2.2, -0.8, 1.2, 1.8, 1.2, 0.4],
+      nasalBias: 0.02,
+      softness: 0.06,
+      eqGainsDb: [-1.8, -0.4, 1.2, 1.2, 0.6, -0.2],
     },
   },
   {
@@ -64,17 +126,22 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     speciesId: "wolf",
     emoji: "🦊",
     name: { zh: "柯基 / 柴犬", en: "Corgi / Shiba Inu", ja: "コーギー / 柴犬" },
-    tag: { zh: "中小型·亮朗鼻音", en: "Medium · bright", ja: "中小型・明るい" },
+    tag: { zh: "中小型·亮朗警报吠", en: "Medium · bright", ja: "中小型・明るい" },
     showcaseCall: "bark",
+    showcasePitchRef: 545,
+    showcaseKeys: makeDogBarkKeys([
+      { t0: 0.05, dur: 0.155, f0Start: 475, f0Peak: 540, f0End: 465, mouth: 0.92, tongue: 0.50, roughOn: 0.58, roughMid: 0.49, roughOff: 0.55, press: 26.5, nasal: 0.04 },
+      { t0: 0.34, dur: 0.175, f0Start: 495, f0Peak: 590, f0End: 485, mouth: 0.96, tongue: 0.52, roughOn: 0.60, roughMid: 0.52, roughOff: 0.58, press: 28.0, nasal: 0.04 },
+    ]),
     body: {
-      tractScale: 0.68,
-      muzzleRatio: 0.90,
-      pitchScale: 1.28,
-      brightnessDb: 1.5,
-      roughnessBias: -0.10,
-      nasalBias: 0.06,
-      softness: 0.10,
-      eqGainsDb: [-0.8, 0.6, 1.4, 1.2, 0.6, 0.0],
+      tractScale: 0.72,
+      muzzleRatio: 0.92,
+      pitchScale: 1.24,
+      brightnessDb: 0.6,
+      roughnessBias: -0.06,
+      nasalBias: 0.0,
+      softness: 0.06,
+      eqGainsDb: [-0.2, 1.0, 1.2, 0.4, -0.4, -0.8],
     },
   },
   {
@@ -82,17 +149,22 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     speciesId: "wolf",
     emoji: "🐶",
     name: { zh: "法斗 / 巴哥 / 斗牛", en: "Bulldog / Pug", ja: "フレブル / パグ" },
-    tag: { zh: "短鼻扁脸·沙哑咕噜", en: "Flat-face · gruff", ja: "短頭種・ハスキー" },
+    tag: { zh: "短鼻扁脸·沙哑短吠", en: "Flat-face · gruff", ja: "短頭種・ハスキー" },
     showcaseCall: "bark",
+    showcasePitchRef: 425,
+    showcaseKeys: makeDogBarkKeys([
+      { t0: 0.05, dur: 0.155, f0Start: 385, f0Peak: 445, f0End: 375, mouth: 0.90, tongue: 0.49, roughOn: 0.66, roughMid: 0.59, roughOff: 0.65, press: 27.0, nasal: 0.03 },
+      { t0: 0.37, dur: 0.180, f0Start: 365, f0Peak: 420, f0End: 345, mouth: 0.94, tongue: 0.48, roughOn: 0.68, roughMid: 0.62, roughOff: 0.67, press: 28.0, nasal: 0.03 },
+    ]),
     body: {
-      tractScale: 0.74,
-      muzzleRatio: 0.62,
+      tractScale: 0.78,
+      muzzleRatio: 0.66,
       pitchScale: 0.94,
-      brightnessDb: -1.4,
-      roughnessBias: 0.18,
-      nasalBias: 0.14,
-      softness: -0.08,
-      eqGainsDb: [1.8, 2.4, 1.0, -0.8, -1.6, -1.5],
+      brightnessDb: -1.0,
+      roughnessBias: 0.14,
+      nasalBias: -0.04,
+      softness: -0.10,
+      eqGainsDb: [2.0, 2.2, 0.8, -0.8, -1.6, -1.6],
     },
   },
   {
@@ -120,15 +192,20 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     name: { zh: "金毛 / 拉布拉多", en: "Golden / Labrador", ja: "ゴールデン / ラブ" },
     tag: { zh: "中大型·浑厚温暖", en: "Large · warm bark", ja: "大型・温厚" },
     showcaseCall: "bark",
+    showcasePitchRef: 435,
+    showcaseKeys: makeDogBarkKeys([
+      { t0: 0.05, dur: 0.180, f0Start: 390, f0Peak: 445, f0End: 385, mouth: 0.96, tongue: 0.47, roughOn: 0.58, roughMid: 0.48, roughOff: 0.55, press: 27.5, nasal: 0.03 },
+      { t0: 0.39, dur: 0.210, f0Start: 370, f0Peak: 430, f0End: 355, mouth: 0.98, tongue: 0.46, roughOn: 0.62, roughMid: 0.52, roughOff: 0.58, press: 28.0, nasal: 0.03 },
+    ]),
     body: {
-      tractScale: 1.02,
+      tractScale: 1.04,
       muzzleRatio: 1.02,
-      pitchScale: 1.00,
-      brightnessDb: 0.4,
-      roughnessBias: -0.14,
-      nasalBias: -0.04,
-      softness: -0.02,
-      eqGainsDb: [1.8, 2.2, 1.4, 0.2, -0.8, -1.0],
+      pitchScale: 0.98,
+      brightnessDb: -0.4,
+      roughnessBias: -0.06,
+      nasalBias: -0.06,
+      softness: 0.0,
+      eqGainsDb: [2.2, 2.4, 0.8, -0.6, -1.2, -1.4],
     },
   },
   {
@@ -138,15 +215,20 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     name: { zh: "德牧 / 罗威纳", en: "German Shepherd", ja: "シェパード" },
     tag: { zh: "大型·威严警报吠", en: "Guard · punchy", ja: "大型・力強い" },
     showcaseCall: "bark",
+    showcasePitchRef: 430,
+    showcaseKeys: makeDogBarkKeys([
+      { t0: 0.05, dur: 0.175, f0Start: 390, f0Peak: 455, f0End: 380, mouth: 0.95, tongue: 0.48, roughOn: 0.62, roughMid: 0.53, roughOff: 0.58, press: 28.0, nasal: 0.03 },
+      { t0: 0.37, dur: 0.195, f0Start: 375, f0Peak: 435, f0End: 360, mouth: 0.98, tongue: 0.47, roughOn: 0.65, roughMid: 0.56, roughOff: 0.62, press: 28.0, nasal: 0.03 },
+    ]),
     body: {
       tractScale: 1.12,
       muzzleRatio: 1.04,
       pitchScale: 0.88,
-      brightnessDb: -0.6,
+      brightnessDb: -0.3,
       roughnessBias: 0.04,
-      nasalBias: -0.04,
-      softness: -0.04,
-      eqGainsDb: [2.2, 1.8, 0.8, -0.2, -1.0, -1.4],
+      nasalBias: -0.05,
+      softness: -0.06,
+      eqGainsDb: [2.4, 2.0, 0.8, 0.0, -1.0, -1.4],
     },
   },
   {
@@ -156,15 +238,20 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     name: { zh: "藏獒 / 圣伯纳", en: "Mastiff / Giant", ja: "マスチフ / 超大型" },
     tag: { zh: "巨型·胸腔低频轰鸣", en: "Giant · deep boom", ja: "超大型・重低音" },
     showcaseCall: "bark",
+    showcasePitchRef: 365,
+    showcaseKeys: makeDogBarkKeys([
+      { t0: 0.05, dur: 0.205, f0Start: 330, f0Peak: 395, f0End: 335, mouth: 0.96, tongue: 0.48, roughOn: 0.64, roughMid: 0.56, roughOff: 0.62, press: 28.0, nasal: 0.03 },
+      { t0: 0.44, dur: 0.225, f0Start: 305, f0Peak: 368, f0End: 305, mouth: 0.98, tongue: 0.46, roughOn: 0.66, roughMid: 0.59, roughOff: 0.65, press: 28.0, nasal: 0.03 },
+    ]),
     body: {
       tractScale: 1.32,
       muzzleRatio: 0.96,
       pitchScale: 0.78,
       brightnessDb: -0.5,
-      roughnessBias: -0.04,
-      nasalBias: -0.05,
+      roughnessBias: 0.02,
+      nasalBias: -0.06,
       softness: -0.06,
-      eqGainsDb: [3.6, 2.8, 1.4, 0.4, -1.2, -1.8],
+      eqGainsDb: [3.6, 2.8, 1.2, 0.2, -1.2, -1.8],
     },
   },
 

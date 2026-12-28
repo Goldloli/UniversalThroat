@@ -284,4 +284,42 @@ describe("animal clone worklet + WASM round-trip", () => {
     expect(catStats.cat_kitten.tract).toBeLessThan(catStats.cat_tabby.tract);
     expect(posted.filter((m) => m.type === "error")).toEqual([]);
   });
+
+  test("creatureSong renders arranged melodies via worklet for wolf, cat, and songbird", async () => {
+    type Proc = { port: { onmessage: ((e: { data: unknown }) => void) | null }; process: (i: unknown, o: Float32Array[][]) => boolean };
+    let Ctor: (new (o: unknown) => Proc) | null = null;
+    const posted: { type: string; t?: { call?: string | null; outRms?: number }; message?: string }[] = [];
+    const g = globalThis as Record<string, unknown>;
+    g.sampleRate = 48000;
+    g.AudioWorkletProcessor = class {
+      port = { onmessage: null as unknown, postMessage: (m: { type: string }) => posted.push(m) };
+    };
+    g.registerProcessor = (_name: string, ctor: typeof Ctor) => (Ctor = ctor);
+    // @ts-expect-error cache-busting query for animal singing worklet test
+    await import("../src/worklet/processor.ts?creature-song");
+
+    const notes: [number, number][] = [
+      [60, 0.5], [64, 0.5], [67, 1], [72, 1],
+    ];
+    for (const sp of ["wolf", "cat", "songbird"] as const) {
+      const proc = new Ctor!({ processorOptions: { module: wasmModule } });
+      const send = (d: unknown) => proc.port.onmessage!({ data: d });
+      posted.length = 0;
+      send({ type: "creature", id: sp });
+      send({ type: "creatureSong", notes, bpm: 120, key: 0 });
+      let peak = 0;
+      const ch = new Float32Array(128);
+      for (let b = 0; b < 240; b++) {
+        proc.process([], [[ch]]);
+        for (let k = 0; k < 128; k++) {
+          expect(Number.isFinite(ch[k])).toBe(true);
+          const a = Math.abs(ch[k]);
+          if (a > peak) peak = a;
+        }
+      }
+      expect(peak).toBeGreaterThan(0.02);
+      expect(posted.some((m) => m.type === "ctelemetry" && m.t?.call === "__song__")).toBe(true);
+      expect(posted.filter((m) => m.type === "error")).toEqual([]);
+    }
+  });
 });

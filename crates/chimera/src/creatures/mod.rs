@@ -10,6 +10,7 @@ pub mod elk;
 pub mod frog;
 pub mod mammal;
 pub mod seal;
+pub mod song;
 pub mod songbird;
 pub mod types;
 pub mod voice;
@@ -17,6 +18,7 @@ pub mod wolf;
 
 pub use bio_cavity::{BioCavityState, BioCavityWeights};
 pub use clone::CreatureBodyProfile;
+pub use song::{CreatureNote, CreatureSongOpts, SONG_CALL_ID, plan_creature_song};
 pub use types::{CallPlan, CreatureDef, CreatureSim, CustomCallKey};
 pub use voice::{CreatureTelemetry, CreatureVoice};
 

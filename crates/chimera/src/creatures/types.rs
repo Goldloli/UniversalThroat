@@ -227,12 +227,9 @@ pub struct CallDef {
     pub plan: CallPlan,
 }
 
-impl CallDef {
-    pub fn new(id: &'static str, name: &'static str, hint: &'static str, pitch_ref: Option<f64>, keys: Vec<CallKey>) -> Self {
-        CallDef { id, name, hint, keys, pitch_ref, plan: CallPlan::default() }
-    }
-
-    fn resolve(&mut self, params: &[ParamDef], events: &[&'static str]) {
+impl CallPlan {
+    /// Resolve raw [`CallKey`]s against a creature's parameter and event tables.
+    pub fn from_keys(raw: &[CallKey], params: &[ParamDef], events: &[&'static str]) -> Self {
         let target = |n: &str| -> CallTarget {
             if n == "gate" {
                 CallTarget::Gate
@@ -244,7 +241,14 @@ impl CallDef {
                 CallTarget::Unknown
             }
         };
-        let keys: Vec<PlanKey> = self.keys.iter().map(|k| PlanKey { t: k.t, v: k.v.0.iter().map(|(n, x)| (target(n), *x)).collect(), curve: k.curve }).collect();
+        let keys: Vec<PlanKey> = raw
+            .iter()
+            .map(|k| PlanKey {
+                t: k.t,
+                v: k.v.0.iter().map(|(n, x)| (target(n), *x)).collect(),
+                curve: k.curve,
+            })
+            .collect();
         let mut names = Vec::new();
         let mut owns = Vec::new();
         for k in &keys {
@@ -263,7 +267,17 @@ impl CallDef {
         for &i in &owns {
             owns_mask[i] = true;
         }
-        self.plan = CallPlan { keys, names, owns, owns_mask };
+        CallPlan { keys, names, owns, owns_mask }
+    }
+}
+
+impl CallDef {
+    pub fn new(id: &'static str, name: &'static str, hint: &'static str, pitch_ref: Option<f64>, keys: Vec<CallKey>) -> Self {
+        CallDef { id, name, hint, keys, pitch_ref, plan: CallPlan::default() }
+    }
+
+    fn resolve(&mut self, params: &[ParamDef], events: &[&'static str]) {
+        self.plan = CallPlan::from_keys(&self.keys, params, events);
     }
 }
 

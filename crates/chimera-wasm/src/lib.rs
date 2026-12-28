@@ -1032,6 +1032,37 @@ pub unsafe extern "C" fn engine_play_call(h: *mut Handle, index: usize, pitch: f
     handle!(h).engine.play_call(index, opt(pitch), opt(amp));
 }
 
+/// Sing a melody on the active creature: `{"notes": [[midi, beats], ...], "bpm": 100, "key": 0}`
+/// as UTF-8 JSON at `ptr..ptr+len`. Returns 0 on success, 1 with `{error}`.
+///
+/// # Safety
+/// `h` must be a live handle; `ptr..ptr+len` readable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_play_creature_song(h: *mut Handle, ptr: *const u8, len: usize) -> u32 {
+    let h = handle!(h);
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
+    let req: serde_json::Value = match serde_json::from_slice(bytes) {
+        Ok(v) => v,
+        Err(e) => return api::set_result(Err(format!("bad creature song request: {e}"))),
+    };
+    let Some(arr) = req.get("notes").and_then(|v| v.as_array()) else {
+        return api::set_result(Err("missing notes array".into()));
+    };
+    let mut notes = Vec::with_capacity(arr.len());
+    for item in arr {
+        if let Some(pair) = item.as_array()
+            && pair.len() >= 2
+            && let (Some(midi), Some(beats)) = (pair[0].as_f64(), pair[1].as_f64())
+        {
+            notes.push(chimera::creatures::CreatureNote { midi, beats });
+        }
+    }
+    let bpm = req.get("bpm").and_then(|v| v.as_f64()).unwrap_or(100.0);
+    let key_shift = req.get("key").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let ok = h.engine.play_creature_song(&notes, chimera::creatures::CreatureSongOpts { bpm, key_shift });
+    api::set_result(Ok(serde_json::json!({ "ok": ok })))
+}
+
 /// Apply or reset an individual animal body/timbre profile (`CreatureBodyProfile` JSON) on the
 /// active creature. Returns 0 on success, 1 with `{error}`.
 ///
@@ -1118,6 +1149,7 @@ pub unsafe extern "C" fn engine_creature_telemetry(h: *mut Handle) -> *const f64
     let b = &mut h.ctele_block;
     b.clear();
     let call = match (t.call, h.engine.creature()) {
+        (Some(id), _) if id == chimera::creatures::SONG_CALL_ID => -2.0,
         (Some(id), _) if id == chimera::creatures::voice::CUSTOM_CALL_ID => -3.0,
         (Some(id), Some(c)) => c.def.call_index(id).map_or(-1.0, |i| i as f64),
         _ => -1.0,

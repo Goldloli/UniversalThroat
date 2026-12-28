@@ -61,6 +61,8 @@ import { BEAT_PRESETS, BEAT_SOUNDS, CREATURES, creatureById, getAssetDownloadSta
 import { orderedCreatures } from "./creatureVisuals.ts";
 import { useLiveCreature } from "./creatureLive.ts";
 import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
+import { CreatureSingStudio } from "./components/CreatureSingStudio.tsx";
+import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, matchClosestBreed } from "./creatureBreeds.ts";
 import { setUiLang, uiText, useUiLang, type UiLang } from "./i18n.ts";
 import { ChristmasGarland, ChristmasSnowCanvas, SantaHatIcon, SnowflakeIcon } from "./components/ChristmasDecor.tsx";
 import { VoiceAccessoryIcon } from "./components/VoiceAccessoryIcon.tsx";
@@ -296,10 +298,12 @@ export function SpeakStudio() {
   const setMode = useStore((s) => s.setMode);
   const creature = useStore((s) => s.creature);
   const cparams = useStore((s) => s.cparams);
+  const creatureBodies = useStore((s) => s.creatureBodies);
   const hold = useStore((s) => s.hold);
   const setCreature = useStore((s) => s.setCreature);
   const setCParam = useStore((s) => s.setCParam);
   const playCall = useStore((s) => s.playCall);
+  const playCustomCall = useStore((s) => s.playCustomCall);
   const toggleBreath = useStore((s) => s.toggleBreath);
   const beat = useStore((s) => s.beat);
   const mic = useStore((s) => s.mic);
@@ -1461,25 +1465,24 @@ export function SpeakStudio() {
                     <CreatureSwitchIcon />
                   </button>
                 </div>
-                <div className="st-creature-grid">
+                <div className="st-creature-pills" role="group" aria-label={t.creatureSpeciesTitle}>
                   {orderedCreatures(CREATURES).map((c) => {
                     const active = c.id === creature;
                     return (
                       <button
                         key={c.id}
                         type="button"
-                        className={`st-creature-card${active ? " active" : ""}`}
+                        className={`st-creature-pill${active ? " active" : ""}`}
                         onClick={() => {
                           setCreature(c.id);
                           const firstCall = c.calls[0];
                           if (firstCall) playCall(firstCall.id);
                         }}
                         aria-pressed={active}
-                        title={c.blurb}
+                        title={`${c.name} (${c.latin}) — ${c.blurb}`}
                       >
-                        <span className="st-creature-emoji" aria-hidden="true">{c.visual.emoji}</span>
-                        <span className="st-creature-card-name">{c.name}</span>
-                        <span className="st-creature-card-latin">{c.latin}</span>
+                        <span className="st-creature-pill-emoji" aria-hidden="true">{c.visual.emoji}</span>
+                        <span className="st-creature-pill-name">{c.name}</span>
                       </button>
                     );
                   })}
@@ -1496,7 +1499,10 @@ export function SpeakStudio() {
                 {activeCreature.blurb && <p className="st-creature-blurb">{activeCreature.blurb}</p>}
                 <div className="st-creature-calls">
                   {activeCreature.calls.map((c) => {
-                    const playing = liveCreature?.call === c.id;
+                    const isWolfBark = activeCreature.id === "wolf" && c.id === "bark";
+                    const playing =
+                      liveCreature?.call === c.id ||
+                      (isWolfBark && Boolean(liveCreature?.call?.startsWith("bark:") || liveCreature?.call?.startsWith("breed:dog_")));
                     return (
                       <button
                         key={c.id}
@@ -1504,8 +1510,27 @@ export function SpeakStudio() {
                         className={`st-call-btn${playing ? " playing" : ""}`}
                         title={c.hint}
                         onClick={() => {
-                          if (playing) engine.stopCall();
-                          else playCall(c.id);
+                          if (playing) {
+                            engine.stopCall();
+                          } else if (isWolfBark) {
+                            const activeBody = creatureBodies.wolf;
+                            const matched = activeBody ? matchClosestBreed("wolf", activeBody)?.breed : undefined;
+                            if (matched?.showcaseKeys?.length) {
+                              playCustomCall({
+                                id: `bark:${matched.id}`,
+                                keys: matched.showcaseKeys,
+                                pitchRef: matched.showcasePitchRef,
+                              });
+                            } else {
+                              playCustomCall({
+                                id: "bark:default",
+                                keys: WOLF_DEFAULT_BARK_KEYS,
+                                pitchRef: WOLF_DEFAULT_BARK_PITCH_REF,
+                              });
+                            }
+                          } else {
+                            playCall(c.id);
+                          }
                         }}
                       >
                         {playing ? t.stop : c.name}
@@ -1523,6 +1548,8 @@ export function SpeakStudio() {
                   </button>
                 </div>
               </section>
+
+              <CreatureSingStudio />
 
               <CreatureCloneStudio />
 

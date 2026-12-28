@@ -50,6 +50,7 @@ export type ToWorklet =
   | { type: "call"; id: string; pitch?: number; amp?: number }
   | { type: "creatureBody"; profile: CreatureBodyProfile | null }
   | { type: "customCall"; id?: string; keys: CallKey[]; pitchRef?: number; pitch?: number; amp?: number }
+  | { type: "creatureSong"; notes: [number, number][]; bpm: number; key?: number }
   | { type: "stopCall" }
   /** beatbox sequencer: any subset of its state */
   | { type: "beat"; steps?: (BeatStep | null)[]; bpm?: number; swing?: number; playing?: boolean; preset?: string | null }

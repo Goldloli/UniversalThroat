@@ -4,7 +4,7 @@
  */
 import workletUrl from "../worklet/processor.ts?worker&url";
 import { chimeraModule } from "../wasm/chimera.ts";
-import { voiceCloneModelUrl } from "../wasm/engine.ts";
+import { fetchBioCavityBytes, voiceCloneModelUrl } from "../wasm/engine.ts";
 import { inPlugin, ipc, sendToPlugin, setParam, volumeToDb } from "./pluginBridge.ts";
 import { SampleAnalyser, type Analyser } from "./sampleAnalyser.ts";
 import { preferPlaybackSession } from "./session.ts";
@@ -570,6 +570,11 @@ export class AudioEngine {
     this.send({ type: "customCall", id: call.id, keys: call.keys, pitchRef: call.pitchRef, pitch, amp });
   }
 
+  /** Sing a melody (`[midi, beats][]`) on the active creature. */
+  playCreatureSong(notes: [number, number][], bpm: number, key = 0): void {
+    this.send({ type: "creatureSong", notes, bpm, key });
+  }
+
   stopCall(): void {
     this.send({ type: "stopCall" });
   }
@@ -738,36 +743,44 @@ export class AudioEngine {
   private cavityWeightsSent: Uint8Array | null = null;
   private cachedUseCavity = true;
   private bioCavityWeightsSent: Uint8Array | null = null;
-  private bioCavityLoadStarted = false;
+  private bioCavityLoadPromise: Promise<boolean> | null = null;
   private cachedUseBioCavity = true;
 
-  /** Lazily fetch & decompress optional `data/bio-cavity.chbc.gz` once when entering Bestiary. */
-  private async ensureBioCavityLoaded(): Promise<void> {
-    if (inPlugin || this.bioCavityLoadStarted || typeof fetch !== "function") return;
-    this.bioCavityLoadStarted = true;
-    try {
-      const base = import.meta.env.BASE_URL ?? "/";
-      const resp = await fetch(`${base}data/bio-cavity.chbc.gz`);
-      if (!resp.ok) return;
-      let bytes: Uint8Array;
-      if (typeof DecompressionStream === "function" && resp.body) {
-        const ds = new DecompressionStream("gzip");
-        const buf = await new Response(resp.body.pipeThrough(ds)).arrayBuffer();
-        bytes = new Uint8Array(buf);
-      } else {
-        bytes = new Uint8Array(await resp.arrayBuffer());
-      }
-      // Verify CHBC magic (CHBC0001 / CHBC0002) before uploading to AudioWorklet
-      if (bytes.length > 16 && bytes[0] === 0x43 && bytes[1] === 0x48 && bytes[2] === 0x42 && bytes[3] === 0x43) {
-        this.bioCavityWeightsSent = bytes;
-        if (this.node) {
-          this.send({ type: "bioCavityWeights", bytes });
-          this.send({ type: "bioCavityEnabled", on: this.cachedUseBioCavity });
+  /** Lazily fetch & decompress optional `data/bio-cavity.chbc.gz` (CDN + local fallback + versioned cache + gzip guard). */
+  private ensureBioCavityLoaded(): Promise<boolean> {
+    if (inPlugin || typeof fetch !== "function") return Promise.resolve(false);
+    if (this.bioCavityWeightsSent) return Promise.resolve(true);
+    if (this.bioCavityLoadPromise) return this.bioCavityLoadPromise;
+    this.bioCavityLoadPromise = (async () => {
+      try {
+        const bytes = await fetchBioCavityBytes();
+        // Verify CHBC magic (CHBC0001 / CHBC0002) before uploading to AudioWorklet
+        if (bytes.length > 16 && bytes[0] === 0x43 && bytes[1] === 0x48 && bytes[2] === 0x42 && bytes[3] === 0x43) {
+          this.bioCavityWeightsSent = bytes;
+          if (this.node) {
+            this.send({ type: "bioCavityWeights", bytes });
+            this.send({ type: "bioCavityEnabled", on: this.cachedUseBioCavity });
+          }
+          return true;
         }
+        this.bioCavityLoadPromise = null;
+        return false;
+      } catch {
+        // Allow retry on subsequent creature switches if network was transiently offline
+        this.bioCavityLoadPromise = null;
+        return false;
       }
-    } catch {
-      // Quietly fall back to pure FDTD if unavailable
-    }
+    })();
+    return this.bioCavityLoadPromise;
+  }
+
+  /** Wait briefly for Bio-Cavity weights before firing the first creature call so initial clicks don't fall back to raw FDTD. */
+  async waitForBioCavity(timeoutMs = 2500): Promise<boolean> {
+    if (inPlugin) return false;
+    if (this.bioCavityWeightsSent) return true;
+    const p = this.ensureBioCavityLoaded();
+    if (timeoutMs <= 0) return p;
+    return Promise.race([p, new Promise<boolean>((r) => setTimeout(() => r(false), timeoutMs))]);
   }
 
   /** Enable or bypass loaded Bio-Cavity weights for Bestiary creatures without dropping them. */

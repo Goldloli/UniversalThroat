@@ -14,6 +14,7 @@ use crate::control::beat_player::BeatPlayer;
 use crate::control::score::{Gesture, GestureScore};
 use crate::creatures::bio_cavity::BioCavityWeights;
 use crate::creatures::clone::CreatureBodyProfile;
+use crate::creatures::song::{CreatureNote, CreatureSongOpts};
 use crate::creatures::types::{CallPlan, CreatureDef};
 use crate::creatures::voice::{CreatureTelemetry, CreatureVoice};
 use crate::phonetics::beatbox::{BeatStep, MAX_SOUND_GESTURES};
@@ -290,6 +291,15 @@ impl Engine {
     pub fn play_call(&mut self, call: usize, pitch: Option<f64>, amp: Option<f64>) {
         if let Some(c) = self.creature.as_mut() {
             c.play_call(call, pitch, amp.unwrap_or(1.0));
+        }
+    }
+
+    /// Sing a melody (`[midi, beats]`) on the active creature. Returns `false` if no creature is
+    /// active or the melody has no pitched notes.
+    pub fn play_creature_song(&mut self, notes: &[CreatureNote], opts: CreatureSongOpts) -> bool {
+        match self.creature.as_mut() {
+            Some(c) => c.play_song(notes, opts),
+            None => false,
         }
     }
 

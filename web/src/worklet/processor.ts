@@ -337,6 +337,11 @@ class ChimeraProcessor extends AudioWorkletProcessor {
         });
         break;
       }
+      case "creatureSong": {
+        if (!this.creature || typeof x.engine_play_creature_song !== "function") break;
+        this.engineJson("engine_play_creature_song", { notes: m.notes, bpm: m.bpm, key: m.key ?? 0 });
+        break;
+      }
       case "stopCall":
         x.engine_stop_call(h);
         break;
@@ -562,7 +567,7 @@ class ChimeraProcessor extends AudioWorkletProcessor {
       clock,
       tubes,
       source,
-      call: call >= 0 ? c.calls[call] : call === -3 ? this.customCallId : null,
+      call: call >= 0 ? c.calls[call] : call === -2 ? "__song__" : call === -3 ? this.customCallId : null,
     };
   }
 }
