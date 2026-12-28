@@ -219,6 +219,10 @@ export class AudioEngine {
       node.port.postMessage({ type: "cavityWeights", bytes: this.cavityWeightsSent } satisfies ToWorklet);
       node.port.postMessage({ type: "cavityEnabled", on: this.cachedUseCavity } satisfies ToWorklet);
     }
+    if (this.bioCavityWeightsSent && !inPlugin) {
+      node.port.postMessage({ type: "bioCavityWeights", bytes: this.bioCavityWeightsSent } satisfies ToWorklet);
+      node.port.postMessage({ type: "bioCavityEnabled", on: this.cachedUseBioCavity } satisfies ToWorklet);
+    }
     const master = ctx.createGain();
     master.gain.value = 0.8;
     this.master = master;
@@ -538,7 +542,10 @@ export class AudioEngine {
 
   /** Switch voice ("human" or a creature id), starting the creature from the given settings. */
   setCreature(id: string, params?: Record<string, number>): void {
-    if (id !== "human") this.cancelSpeakStream();
+    if (id !== "human") {
+      this.cancelSpeakStream();
+      void this.ensureBioCavityLoaded();
+    }
     // settings still waiting for the next frame belong to the previous creature
     this.pendingCParams = null;
     this.send({ type: "creature", id, params });
@@ -730,6 +737,45 @@ export class AudioEngine {
 
   private cavityWeightsSent: Uint8Array | null = null;
   private cachedUseCavity = true;
+  private bioCavityWeightsSent: Uint8Array | null = null;
+  private bioCavityLoadStarted = false;
+  private cachedUseBioCavity = true;
+
+  /** Lazily fetch & decompress optional `data/bio-cavity.chbc.gz` once when entering Bestiary. */
+  private async ensureBioCavityLoaded(): Promise<void> {
+    if (inPlugin || this.bioCavityLoadStarted || typeof fetch !== "function") return;
+    this.bioCavityLoadStarted = true;
+    try {
+      const base = import.meta.env.BASE_URL ?? "/";
+      const resp = await fetch(`${base}data/bio-cavity.chbc.gz`);
+      if (!resp.ok) return;
+      let bytes: Uint8Array;
+      if (typeof DecompressionStream === "function" && resp.body) {
+        const ds = new DecompressionStream("gzip");
+        const buf = await new Response(resp.body.pipeThrough(ds)).arrayBuffer();
+        bytes = new Uint8Array(buf);
+      } else {
+        bytes = new Uint8Array(await resp.arrayBuffer());
+      }
+      // Verify CHBC magic (CHBC0001 / CHBC0002) before uploading to AudioWorklet
+      if (bytes.length > 16 && bytes[0] === 0x43 && bytes[1] === 0x48 && bytes[2] === 0x42 && bytes[3] === 0x43) {
+        this.bioCavityWeightsSent = bytes;
+        if (this.node) {
+          this.send({ type: "bioCavityWeights", bytes });
+          this.send({ type: "bioCavityEnabled", on: this.cachedUseBioCavity });
+        }
+      }
+    } catch {
+      // Quietly fall back to pure FDTD if unavailable
+    }
+  }
+
+  /** Enable or bypass loaded Bio-Cavity weights for Bestiary creatures without dropping them. */
+  setBioCavityEnabled(on: boolean): void {
+    if (inPlugin) return;
+    this.cachedUseBioCavity = on;
+    this.send({ type: "bioCavityEnabled", on });
+  }
 
   /**
    * Spoken-English voice profile (CLI `say_phrases`). Off restores the constructor voice.

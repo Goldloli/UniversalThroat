@@ -9,7 +9,7 @@ use super::build::{CMH2O, fill_areas};
 use super::mammal::{MammalAirway, MammalSpec, mammal_airway};
 use super::types::{CallDef, CallKey, CreatureDef, CreatureGroup, CreatureSim, Curve, GateTimes, ParamDef};
 use crate::airway::network::{AirwayNetwork, NoiseSpec, Tube, tiny};
-use crate::math::{PI, Rng, clamp, exp, js_max, js_min, pow, sin, sqrt};
+use crate::math::{PI, Rng, clamp, exp, js_max, js_min, pow, sin, smoothstep, sqrt};
 use crate::physics::WallParams;
 
 const PITCH: usize = 0;
@@ -36,8 +36,13 @@ pub struct Wolf {
     breath_sm: f64,
     /// Allometric cross-section scale (`1.0` for default grey wolf; `<1` toy/small dogs, `>1` giant hounds).
     area_scale: f64,
+    /// Oral/nasal muzzle ratio (`1.0` default; `<1` brachycephalic Bulldog/Pug, `>1` long-snout Husky/Shepherd).
+    muzzle_ratio: f64,
     /// Individual vocal-fold softness (`-0.4..+0.45`; 0 = default).
     softness: f64,
+    /// Previous gate & transient bark-onset air-burst state (active only for scaled/breed dogs so 1.0 default stays bit-identical).
+    prev_gate: f64,
+    onset_burst: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -107,7 +112,10 @@ pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box
         rng: Rng::new(0xA01F_7711),
         breath_sm: 0.0,
         area_scale: a_sc,
+        muzzle_ratio: if is_default { 1.0 } else { mr },
         softness: 0.0,
+        prev_gate: 0.0,
+        onset_burst: 0.0,
     })
 }
 
@@ -144,25 +152,48 @@ impl CreatureSim for Wolf {
         a.net.set_fixed_pressure(a.lungs, p[PRESSURE] * CMH2O * gate * clamp(p_wob, 0.65, 1.38));
 
         let a_sc = self.area_scale;
+        let mr = self.muzzle_ratio;
         let soft = self.softness;
-        let scaled = (a_sc - 1.0).abs() > 1e-6;
+        let scaled = (a_sc - 1.0).abs() > 1e-6 || (mr - 1.0).abs() > 1e-6 || soft.abs() > 1e-6;
+        // Track sharp bark-attack transients on breed/cloned dogs for crisp broadband glottal+oral bursts
+        let dg = js_max(0.0, gate - self.prev_gate);
+        self.prev_gate = gate;
+        self.onset_burst = if scaled {
+            js_min(1.0, self.onset_burst * exp(-dt / 0.032) + dg * 4.2)
+        } else {
+            0.0
+        };
+        let burst = self.onset_burst;
+        let brachy = if scaled { clamp((0.88 - mr) / 0.26, 0.0, 1.0) } else { 0.0 };
+
         let f = &mut self.folds.params;
-        f.f0 = p[PITCH] * (1.0 + (0.010 + 0.020 * rough) * clamp(self.breath_sm, -1.8, 1.8));
-        f.area_scale = (0.46 + 0.16 * rough) * a_sc;
+        // Clean, richly voiced canine vocal folds for CHBC0002 & pure FDTD:
+        // keep Mastiff low-F0 ventricular cap and moderate bark roughness so giant hounds & retrievers
+        // produce sustained voiced chesty barks rather than damped pneumatic thumps.
+        let eff_rough = if scaled { clamp(rough * 0.78, 0.0, 0.58) } else { rough };
+        let burst_pitch = if scaled { 1.0 + 0.015 * burst * eff_rough } else { 1.0 };
+        f.f0 = p[PITCH] * burst_pitch * (1.0 + (0.010 + 0.020 * eff_rough) * clamp(self.breath_sm, -1.8, 1.8));
+        f.area_scale = (0.46 + 0.16 * eff_rough) * a_sc;
         f.abduction = 0.010 * a_sc;
-        f.chink = (0.015 * (1.0 - 0.5 * rough) + 0.014 * js_max(0.0, soft)) * a_sc;
-        // Rich, brassy-warm vocal harmonics on howl (1.5-4 kHz presence, never a dark ocarina!); fierce snapping bark & snarl!
-        f.asymmetry = clamp(0.08 + 0.88 * rough + 0.07 * self.breath_sm - 0.12 * soft, 0.0, 1.0);
-        f.ventricular = 0.78 * rough * rough;
-        f.damp = clamp((0.80 - 0.24 * rough) * (1.0 + 0.42 * soft), 0.42, 1.65);
-        f.a0_rest = clamp(0.30 - 0.10 * rough + 0.08 * soft, 0.16, 0.52);
-        f.conv_ratio = 0.66 - 0.08 * rough;
-        f.zipper_frac = 0.062 - 0.044 * rough;
-        f.return_frac = clamp(0.055 - 0.038 * rough + 0.045 * soft, 0.014, 0.20);
-        f.fillet = clamp(0.022 - 0.015 * rough + 0.022 * soft, 0.006, 0.09);
-        f.flutter = 0.085 + 0.12 * rough;
-        f.drift_depth = 0.022 + 0.022 * rough;
-        f.turb_jitter = 0.035 + 0.085 * rough;
+        f.chink = (0.015 * (1.0 - 0.5 * eff_rough) + 0.014 * js_max(0.0, soft)) * a_sc;
+        let f0_vent = if scaled { 0.18 + 0.82 * smoothstep(120.0, 240.0, p[PITCH]) } else { 1.0 };
+        let vent_cap = if scaled { 0.28 } else { 1.0 };
+        f.asymmetry = clamp(
+            0.08 + 0.88 * eff_rough + 0.07 * self.breath_sm - 0.12 * soft,
+            0.0,
+            if scaled { 0.62 } else { 1.0 },
+        );
+        f.ventricular = js_min(vent_cap, 0.78 * eff_rough * eff_rough * f0_vent);
+        let large_sustain = if scaled && a_sc > 1.02 { 0.88 } else { 1.0 };
+        f.damp = clamp((0.80 - 0.24 * eff_rough) * (1.0 + 0.42 * soft) * large_sustain, 0.42, 1.65);
+        f.a0_rest = clamp(0.30 - 0.10 * eff_rough + 0.08 * soft, 0.16, 0.52);
+        f.conv_ratio = 0.66 - 0.08 * eff_rough;
+        f.zipper_frac = 0.062 - 0.044 * eff_rough;
+        f.return_frac = clamp(0.055 - 0.038 * eff_rough + 0.045 * soft, 0.014, 0.20);
+        f.fillet = clamp(0.022 - 0.015 * eff_rough + 0.022 * soft, 0.006, 0.09);
+        f.flutter = if scaled { 0.095 + 0.09 * eff_rough } else { 0.085 + 0.12 * rough };
+        f.drift_depth = 0.022 + 0.022 * eff_rough;
+        f.turb_jitter = if scaled { 0.040 + 0.062 * eff_rough } else { 0.035 + 0.085 * rough };
 
         // Pharyngeal cavity widens subtly on rounded "oo" howls & deep chest growls
         let ph_areas = fill_areas(
@@ -172,13 +203,13 @@ impl CreatureSim for Wolf {
         );
         a.net.set_tube_targets(a.pharynx, ph_areas, None, None);
 
-        // Long canine muzzle: resonant rounded lip trumpet on howl (warm harmonics up to 3.5 kHz);
-        // wide explosive jaw flare on bark & snarl.
+        // Long canine muzzle: keep slight lip resonance on scaled barks so oral cavity never collapses into flat pneumatic thump
+        let eff_mouth = if scaled && mouth > 0.74 { 0.74 + 0.40 * (mouth - 0.74) } else { mouth };
         let or_areas = fill_areas(
             a.oral,
             |u| {
                 let raw = if u > 0.80 {
-                    0.35 + 7.2 * mouth * mouth
+                    0.35 + 7.2 * eff_mouth * eff_mouth
                 } else {
                     let hump = sin(PI * u);
                     let oo_bulb = 2.6 + 1.5 * hump; // resonant mid-muzzle behind rounded lips
@@ -198,17 +229,18 @@ impl CreatureSim for Wolf {
         a.net.set_nose_radiation(self.nasal_rad, 1.0, nose_cut);
         a.net.set_port_target(self.velum, (0.03 + 1.45 * p[NASAL]) * a_sc);
 
-        // 4-pole Kolmogorov turbulence: airy breath on howl/whine, explosive snarl/bark air on bark & growl
-        let glot_n = 4.6e-6 + 1.35e-5 * rough;
+        // 4-pole Kolmogorov turbulence: keep bark/howl cleanly voiced so Bio-Cavity never confuses attack with unvoiced hiss
+        let burst_n = if scaled { 1.0 + 0.35 * burst + 0.28 * brachy } else { 1.0 };
+        let glot_n = (4.6e-6 + 1.35e-5 * rough) * burst_n;
         let mut list = [NoiseSpec::new(
             a.glottis,
             a.pharynx.branch(1.min(a.pharynx.n - 2)),
             a.trachea.branch(a.trachea.n - 2),
             glot_n,
         )
-        .band(3800.0 + 1200.0 * rough, 240.0); 2];
+        .band(3800.0 + 1200.0 * rough - 600.0 * brachy, 240.0); 2];
         let mut len = 1;
-        let oral_n = 1.5e-5 * rough * (0.35 + 0.65 * mouth);
+        let oral_n = 1.5e-5 * rough * (0.35 + 0.65 * mouth) + if scaled { 0.45e-5 * brachy * gate } else { 0.0 };
         if oral_n > 1e-8 {
             let mut mi = 0usize;
             let mut mv = f64::INFINITY;
@@ -219,14 +251,14 @@ impl CreatureSim for Wolf {
                     mi = i;
                 }
             }
-            if mv < 4.5 {
+            if mv < 4.5 * a_sc {
                 list[1] = NoiseSpec::new(
                     a.oral.branch(mi),
                     a.oral.branch((a.oral.n - 2).min(mi + 1)),
                     a.oral.branch(mi.saturating_sub(1)),
                     oral_n,
                 )
-                .band(4600.0, 480.0);
+                .band(4600.0 - 1400.0 * brachy, 480.0 - 140.0 * brachy);
                 len = 2;
             }
         }
@@ -242,6 +274,7 @@ impl CreatureSim for Wolf {
     fn flush_tiny(&mut self) {
         self.folds.flush_tiny();
         tiny(&mut self.breath_sm);
+        tiny(&mut self.onset_burst);
     }
     fn source_state(&self, out: &mut Vec<(&'static str, f64)>) {
         out.clear();

@@ -51,8 +51,13 @@ pub struct Cat {
     fs: f64,
     /// Allometric cross-section scale (`1.0` default; `<1` kitten/Munchkin, `>1` Maine Coon).
     area_scale: f64,
+    /// Oral/nasal muzzle ratio (`1.0` default).
+    muzzle_ratio: f64,
     /// Individual vocal-fold softness (`-0.4..+0.45`; `+` silky Ragdoll/British Shorthair, `-` reedy Siamese).
     softness: f64,
+    /// Gate edge tracker for organic feline onset/release breath whisper (scaled/breed cats only).
+    prev_gate: f64,
+    onset_breath: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -132,7 +137,10 @@ pub(crate) fn create_scaled(fs: f64, tract_scale: f64, muzzle_ratio: f64) -> Box
         rng: Rng::new(0xCA70_7711),
         fs,
         area_scale: a_sc,
+        muzzle_ratio: if is_default { 1.0 } else { mr },
         softness: 0.0,
+        prev_gate: 0.0,
+        onset_breath: 0.0,
     })
 }
 
@@ -203,23 +211,37 @@ impl CreatureSim for Cat {
 
         let a_sc = self.area_scale;
         let soft = self.softness;
+        let scaled = (a_sc - 1.0).abs() > 1e-6 || (self.muzzle_ratio - 1.0).abs() > 1e-6 || soft.abs() > 1e-6;
+        let dg = (gate - self.prev_gate).abs();
+        self.prev_gate = gate;
+        self.onset_breath = if scaled {
+            js_min(1.0, self.onset_breath * exp(-dt / 0.045) + dg * 3.0)
+        } else {
+            0.0
+        };
+        let ob = self.onset_breath;
+
         let f = &mut self.folds.params;
         f.f0 = p[PITCH];
         f.area_scale = 0.155 * voice_w * a_sc;
         f.abduction = (0.005 + 0.68 * hiss) * a_sc;
-        f.chink = (0.012 + 0.016 * js_max(0.0, soft)) * voice_w * a_sc;
-        // Authentic feline voice: bright rich upper harmonics (2-5.5 kHz) with silky sweet feline closure (never harsh/baby-cry!)
+        f.chink = (0.012 + 0.016 * js_max(0.0, soft) + if scaled { 0.004 * ob } else { 0.0 }) * voice_w * a_sc;
+        // Authentic feline voice: bright rich upper harmonics with gentle organic micro-variation (no excess breath hiss!)
         f.damp = clamp((0.88 - 0.14 * gate) * (1.0 + 0.48 * soft), 0.50, 1.75);
         f.a0_rest = clamp(0.32 - 0.04 * gate + 0.09 * soft, 0.18, 0.55);
         f.conv_ratio = 0.67;
         f.zipper_frac = 0.072;
         f.return_frac = clamp(0.072 + 0.055 * soft, 0.022, 0.20);
         f.fillet = clamp(0.028 + 0.024 * soft, 0.008, 0.09);
-        f.asymmetry = clamp(0.10 + 0.15 * trill_amt + 0.13 * gate - 0.14 * soft, 0.02, 0.85);
+        f.asymmetry = clamp(
+            0.10 + 0.15 * trill_amt + 0.13 * gate - 0.14 * soft + if scaled { 0.04 * sin(PI * vowel) } else { 0.0 },
+            0.02,
+            0.85,
+        );
         f.ventricular = 0.0;
-        f.flutter = 0.088 + 0.05 * trill_amt;
-        f.drift_depth = 0.024;
-        f.turb_jitter = 0.040;
+        f.flutter = if scaled { 0.102 + 0.05 * trill_amt } else { 0.088 + 0.05 * trill_amt };
+        f.drift_depth = if scaled { 0.028 } else { 0.024 };
+        f.turb_jitter = if scaled { 0.048 } else { 0.040 };
 
         // Dynamic vocal-tract vowel shaping (0 = bright "ee", 0.48 = open feline "ae/aa", 1.0 = rounded "oo/ow")
         let open_mid = sin(PI * vowel); // peaks at vowel = 0.5 ("aa/ae")
@@ -376,6 +398,7 @@ impl CreatureSim for Cat {
         self.folds.flush_tiny();
         tiny(&mut self.purr_lp1);
         tiny(&mut self.hiss_fl_sm);
+        tiny(&mut self.onset_breath);
     }
     fn source_state(&self, out: &mut Vec<(&'static str, f64)>) {
         out.clear();

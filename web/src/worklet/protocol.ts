@@ -24,6 +24,10 @@ export type ToWorklet =
   | { type: "cavityWeights"; bytes: Uint8Array | null }
   /** fast zero-allocation bypass toggle for loaded cavity weights */
   | { type: "cavityEnabled"; on: boolean }
+  /** optional CHBC0001/CHBC0002 8-species streaming Bio-Cavity weights for Bestiary creatures */
+  | { type: "bioCavityWeights"; bytes: Uint8Array | null }
+  /** fast bypass toggle for loaded Bio-Cavity weights */
+  | { type: "bioCavityEnabled"; on: boolean }
   /** optional spoken-English cavity emotion id (0=neutral,1=happy,2=angry,3=sad,4=surprise) */
   | { type: "cavityEmotion"; emoId: number; intensity?: number }
   /** live overrides for the spoken-English physics & voice-quality stack */

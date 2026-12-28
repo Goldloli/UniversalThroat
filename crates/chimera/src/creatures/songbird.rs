@@ -62,6 +62,7 @@ struct CoupledLabia {
     osc_env: f64,
     drift_sm: f64,
     flutter_sm: f64,
+    pure_whistle: f64,
     rng: Rng,
     table: &'static SyrinxTable,
 }
@@ -82,6 +83,7 @@ impl CoupledLabia {
             osc_env: 0.0,
             drift_sm: 0.0,
             flutter_sm: 0.0,
+            pure_whistle: 0.0,
             rng: Rng::new(seed.max(1)),
             table: table(),
         }
@@ -133,9 +135,10 @@ impl CoupledLabia {
         let a = ALPHA_RANGE[0] + (ALPHA_RANGE[1] - ALPHA_RANGE[0]) * drive_eff;
         let b = BETA_RANGE[0] + (BETA_RANGE[1] - BETA_RANGE[0]) * tens_eff;
 
-        // Scale micro-instability with labial drive: liquid & silky on flute notes (low drive),
-        // organically gritty on raspy finch buzzes (high drive).
-        let rough_w = 0.45 + 0.85 * drive_eff;
+        // Scale micro-instability with labial drive; pure whistling songbirds (`pure_whistle > 0`)
+        // gently refine 42 Hz FM flutter while preserving natural high-frequency avian brilliance.
+        let pw = clamp(self.pure_whistle, 0.0, 0.90);
+        let rough_w = (0.45 + 0.85 * drive_eff) * (1.0 - 0.35 * pw);
         let p_pull = 1.0 + 0.030 * clamp(p_norm - 0.75, -0.75, 0.65);
         let f_micro = 1.0 + (0.0044 * rough_w) * clamp(self.drift_sm, -2.5, 2.5) + (0.0019 * rough_w) * clamp(self.flutter_sm, -2.5, 2.5);
         let f_eff = clamp(self.f0 * p_pull * f_micro, 250.0, 10500.0);
@@ -170,7 +173,7 @@ impl CoupledLabia {
         let hi = bilinear(tb, &tb.hi, a, b);
         let u = clamp((x - lo) / js_max(1e-3, hi - lo), 0.0, 1.0);
         // Softer opening curve (1.45) softens harsh glassy overtones while pre-phonatory leak adds breathy onset
-        let breath_leak = 0.11 * self.gate_sm * (1.0 - self.osc_env) * smoothstep(0.04, 0.45, p_norm);
+        let breath_leak = 0.11 * (1.0 - 0.35 * pw) * self.gate_sm * (1.0 - self.osc_env) * smoothstep(0.04, 0.45, p_norm);
         let amp_micro = 1.0 + (0.032 * rough_w) * clamp(self.flutter_sm, -2.5, 2.5);
         let open = clamp(pow(u, 1.50) * self.osc_env * amp_micro + breath_leak, 0.0, 1.25);
         self.opening = open;
@@ -196,6 +199,7 @@ pub struct Songbird {
     p_trach_dc: f64,
     prev_gate: f64,
     onset_puff: f64,
+    softness: f64,
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
@@ -235,6 +239,7 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
         p_trach_dc: 0.0,
         prev_gate: 0.0,
         onset_puff: 0.0,
+        softness: 0.0,
     })
 }
 
@@ -251,13 +256,25 @@ impl CreatureSim for Songbird {
     fn gain(&self) -> f64 {
         4.9e-7
     }
+    fn set_body_softness(&mut self, softness: f64) {
+        self.softness = clamp(softness, -0.40, 0.45);
+    }
     fn control(&mut self, p: &[f64], gate: f64, dt: f64) {
         let (lab_l, lab_r) = (&mut self.lab_l, &mut self.lab_r);
         self.net.set_fixed_pressure(self.sac, p[PRESSURE] * 1000.0 * gate * 10.0); // kPa → dyn/cm²
         lab_l.f0 = p[PITCH];
         lab_r.f0 = p[PITCH] * pow(2.0, p[INTERVAL] / 12.0);
-        lab_l.drive = p[DRIVE];
-        lab_r.drive = p[DRIVE];
+        // Positive softness (canary / pure whistling songbirds) refines drive & suppresses metallic hiss rattle
+        let drv = if self.softness > 1e-6 {
+            clamp(p[DRIVE] * (1.0 - 0.45 * self.softness), 0.04, 1.0)
+        } else {
+            p[DRIVE]
+        };
+        let pw = if self.softness > 1e-6 { clamp(self.softness * 2.1, 0.0, 0.85) } else { 0.0 };
+        lab_l.drive = drv;
+        lab_r.drive = drv;
+        lab_l.pure_whistle = pw;
+        lab_r.pure_whistle = pw;
         lab_l.tension = p[TENSION];
         lab_r.tension = p[TENSION];
         // voices: 0 = left only, 0.5 = both, 1 = right only
@@ -286,8 +303,15 @@ impl CreatureSim for Songbird {
         let areas = fill_areas(self.beak, |u| 0.010 + gape * (0.040 + 0.20 * u), &mut self.beak_areas);
         self.net.set_tube_targets(self.beak, areas, None, None);
 
-        // Syringeal air-jet turbulence: gentle onset puff + breathy buzz, kept below 5.5 kHz so it never excites the 13 kHz beak pipe
-        let n_gain = 1.8e-7 * (0.45 + 1.4 * p[DRIVE] + 1.6 * self.onset_puff);
+        // Syringeal air-jet turbulence: gentle onset puff + breathy buzz, kept below 5.5 kHz so it never excites the 13 kHz beak pipe.
+        // Positive `softness` (canary / pure whistling songbirds) suppresses metallic hiss rattle while keeping 0.0 default bit-identical.
+        let noise_scale = if self.softness.abs() > 1e-6 {
+            clamp(1.0 - 2.25 * self.softness, 0.10, 1.55)
+        } else {
+            1.0
+        };
+        let puff_scale = if self.softness > 1e-6 { clamp(1.0 - 2.0 * self.softness, 0.15, 1.0) } else { 1.0 };
+        let n_gain = 1.8e-7 * (0.45 + 1.4 * drv + 1.6 * self.onset_puff * puff_scale) * noise_scale;
         let list = [
             NoiseSpec::new(self.v_l, self.trachea.branch(1.min(self.trachea.n - 2)), self.bron_l.branch(self.bron_l.n - 2), n_gain).band(5200.0, 1500.0),
             NoiseSpec::new(self.v_r, self.trachea.branch(1.min(self.trachea.n - 2)), self.bron_r.branch(self.bron_r.n - 2), n_gain).band(5200.0, 1500.0),

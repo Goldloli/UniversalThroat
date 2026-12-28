@@ -12,6 +12,7 @@
 use crate::anatomy::human::{ArticPatch, BodyMix, BodyName};
 use crate::control::beat_player::BeatPlayer;
 use crate::control::score::{Gesture, GestureScore};
+use crate::creatures::bio_cavity::BioCavityWeights;
 use crate::creatures::clone::CreatureBodyProfile;
 use crate::creatures::types::{CallPlan, CreatureDef};
 use crate::creatures::voice::{CreatureTelemetry, CreatureVoice};
@@ -72,13 +73,16 @@ pub struct Engine {
     cavity_lang: u8,
     /// fast bypass switch for `cavity_weights` (default `true`; carried across body switches)
     cavity_enabled: bool,
+    /// optional `CHBC0001`/`CHBC0002` 8-species streaming Bio-Cavity weights (carried across creature switches)
+    bio_cavity_weights: Option<Arc<BioCavityWeights>>,
+    bio_cavity_enabled: bool,
 }
 
 impl Engine {
     pub fn new(sample_rate: f64) -> Engine {
         crate::init();
         let body = BodyMix::MALE;
-        Engine { sample_rate, body, voice: Self::make_voice(sample_rate, body), gate_level: 0.0, pos: 0, scratch: Vec::with_capacity(MAX_SCHEDULE), beat: BeatPlayer::new(), creature: None, cavity_weights: None, cjk_lora_weights: None, zh_cavity_weights: None, ja_cavity_weights: None, cavity_lang: 0, cavity_enabled: true }
+        Engine { sample_rate, body, voice: Self::make_voice(sample_rate, body), gate_level: 0.0, pos: 0, scratch: Vec::with_capacity(MAX_SCHEDULE), beat: BeatPlayer::new(), creature: None, cavity_weights: None, cjk_lora_weights: None, zh_cavity_weights: None, ja_cavity_weights: None, cavity_lang: 0, cavity_enabled: true, bio_cavity_weights: None, bio_cavity_enabled: true }
     }
 
     fn make_voice(fs: f64, body: BodyMix) -> HumanVoice {
@@ -240,11 +244,31 @@ impl Engine {
 
     // ---------------------------------------------------------------- creatures
 
+    /// Load or clear optional `CHBC0001`/`CHBC0002` 8-species streaming Bio-Cavity weights for creatures.
+    pub fn set_bio_cavity_weights(&mut self, weights: Option<Arc<BioCavityWeights>>) {
+        self.bio_cavity_weights = weights.clone();
+        if let Some(c) = self.creature.as_mut() {
+            c.set_bio_cavity_weights(weights);
+        }
+    }
+
+    /// Enable or bypass loaded Bio-Cavity weights for creatures.
+    pub fn set_bio_cavity_enabled(&mut self, on: bool) {
+        self.bio_cavity_enabled = on;
+        if let Some(c) = self.creature.as_mut() {
+            c.set_bio_cavity_enabled(on);
+        }
+    }
+
     /// Play a creature instead of the human voice (`None`: back to the human), starting from
     /// these settings (param index, value). Returns its definition. Allocates (a new airway).
     pub fn set_creature(&mut self, def: Option<&'static CreatureDef>, initial: &[(usize, f64)]) -> Option<&'static CreatureDef> {
         self.creature = def.map(|d| {
             let mut c = CreatureVoice::new(d, self.sample_rate, initial);
+            c.set_bio_cavity_enabled(self.bio_cavity_enabled);
+            if let Some(w) = self.bio_cavity_weights.clone() {
+                c.set_bio_cavity_weights(Some(w));
+            }
             c.set_gate(self.gate_level);
             c
         });

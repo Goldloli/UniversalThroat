@@ -927,6 +927,37 @@ pub unsafe extern "C" fn engine_beat_step(h: *mut Handle) -> f64 {
 
 // ------------------------------------------------------------------ creatures
 
+/// Load or clear optional `CHBC0001`/`CHBC0002` 8-species streaming Bio-Cavity weights for Bestiary creatures.
+/// Pass `ptr = null` or `len = 0` to clear. Returns 1 on success, 0 on parse failure.
+///
+/// # Safety
+/// `h` must be a live handle and `ptr[..len]` must be valid for reads when non-empty.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_set_bio_cavity_weights(h: *mut Handle, ptr: *const u8, len: usize) -> u32 {
+    let h = handle!(h);
+    if ptr.is_null() || len == 0 {
+        h.engine.set_bio_cavity_weights(None);
+        return 1;
+    }
+    let slice = unsafe { core::slice::from_raw_parts(ptr, len) };
+    match chimera::creatures::bio_cavity::BioCavityWeights::from_bytes(slice) {
+        Ok(w) => {
+            h.engine.set_bio_cavity_weights(Some(w));
+            1
+        }
+        Err(_) => 0,
+    }
+}
+
+/// Enable or bypass loaded Bio-Cavity weights for Bestiary creatures (0 = pure FDTD, 1 = Bio-Cavity).
+///
+/// # Safety
+/// `h` must be a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_set_bio_cavity_enabled(h: *mut Handle, on: u32) {
+    handle!(h).engine.set_bio_cavity_enabled(on != 0);
+}
+
 /// Switch to a creature: `{"id": …, "params": {name: value}}` as UTF-8 JSON at `ptr..ptr+len`.
 /// Allocates (not real-time). The result buffer (`chimera_result_ptr`) receives what the worklet
 /// needs to address it by index: `{id, params: [key], calls: [id], tubes: [{name, n}], sources: [key]}`.

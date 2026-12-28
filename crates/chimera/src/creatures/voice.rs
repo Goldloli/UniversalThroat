@@ -7,6 +7,7 @@
 //! allocate nothing. Parameters and calls are addressed by index ([`CreatureDef::param_index`],
 //! [`CreatureDef::call_index`]).
 
+use super::bio_cavity::{BioCavityState, BioCavityWeights, pack_ctrl, species_index};
 use super::build::dx_min;
 use super::clone::{CreatureBodyProfile, CreatureTimbreFilter, roughness_param_key};
 use super::types::{CallPlan, CallTarget, CreatureDef, CreatureSim, Curve, GateTimes, ParamRole};
@@ -15,6 +16,7 @@ use crate::airway::network::{Tube, tiny};
 use crate::math::{PI, exp, js_max, js_min, js_round, js_sign, pow, sqrt, tanh};
 use serde::ser::{SerializeMap, Serializer};
 use serde::Serialize;
+use std::sync::Arc;
 
 /// Telemetry call id reported while a dynamic/cloned custom call is playing.
 pub const CUSTOM_CALL_ID: &str = "__custom__";
@@ -161,6 +163,10 @@ pub struct CreatureVoice {
     effective_value: Vec<f64>,
     rough_param: Option<usize>,
     nasal_param: Option<usize>,
+    /// optional `CHBC0001`/`CHBC0002` streaming Bio-Cavity state (active at 48 kHz when weights are loaded)
+    bio_cavity: Option<BioCavityState>,
+    bio_cavity_enabled: bool,
+    bio_ctrl: [f32; 10],
 }
 
 impl CreatureVoice {
@@ -225,12 +231,44 @@ impl CreatureVoice {
             base_tubes,
             rough_param,
             nasal_param,
+            bio_cavity: None,
+            bio_cavity_enabled: true,
+            bio_ctrl: [0.0; 10],
         };
         v.sim.control(&v.value, 0.0, v.ctrl_every as f64 / v.fs);
         if let Some(net) = v.sim.net_mut() {
             net.snap_to_targets();
         }
         v
+    }
+
+    /// Attach or clear optional `CHBC0001`/`CHBC0002` 8-species streaming Bio-Cavity weights (active at 48 kHz).
+    pub fn set_bio_cavity_weights(&mut self, w: Option<Arc<BioCavityWeights>>) {
+        if let Some(weights) = w
+            && (self.fs_out - 48000.0).abs() <= 100.0
+            && let Some(sp) = species_index(self.def.id)
+        {
+            self.bio_cavity = Some(BioCavityState::new(weights, sp));
+        } else {
+            self.bio_cavity = None;
+        }
+    }
+
+    /// Enable or bypass the loaded Bio-Cavity without dropping weights.
+    pub fn set_bio_cavity_enabled(&mut self, on: bool) {
+        self.bio_cavity_enabled = on;
+        if let Some(bc) = self.bio_cavity.as_mut() {
+            bc.reset();
+        }
+    }
+
+    /// Algorithmic lookahead latency (48 kHz samples) of the active Bio-Cavity, or 0 when inactive.
+    pub fn bio_cavity_latency_samples(&self) -> usize {
+        if self.bio_cavity_enabled {
+            self.bio_cavity.as_ref().map_or(0, |bc| bc.latency_samples_48k())
+        } else {
+            0
+        }
     }
 
     /// Performer parameter values (what the player set), by param index.
@@ -535,8 +573,10 @@ impl CreatureVoice {
             if (self.body_profile.tract_scale - self.built_tract_scale).abs() > 1e-6 {
                 self.apply_tract_scale();
             }
+            pack_ctrl(self.def, self.gate, &self.effective_value, &mut self.bio_ctrl);
         } else {
             self.sim.control(&self.value, self.gate, dt);
+            pack_ctrl(self.def, self.gate, &self.value, &mut self.bio_ctrl);
         }
         let every = self.ctrl_every;
         if let Some(net) = self.sim.net_mut() {
@@ -585,6 +625,18 @@ impl CreatureVoice {
                     }
                     if !v.is_finite() {
                         v = 0.0;
+                    }
+                    if self.bio_cavity_enabled
+                        && let Some(bc) = self.bio_cavity.as_mut()
+                    {
+                        v = bc.process_sample(v, &self.bio_ctrl);
+                        let bv = v.abs();
+                        if bv > 0.85 {
+                            v = js_sign(v) * (0.85 + 0.15 * tanh((bv - 0.85) / 0.15));
+                        }
+                        if !v.is_finite() {
+                            v = 0.0;
+                        }
                     }
                     if self.timbre_filter.is_active() {
                         v = self.timbre_filter.process(v);
