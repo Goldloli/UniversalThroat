@@ -648,11 +648,39 @@ export function defaultEnglishPresetId(body: BodyMix): string {
   return body.female >= 0.5 ? "fa" : "mf";
 }
 
+/**
+ * Mode-matched pure-physics (`RouteA_v12 + V7z_ZeroText`) speaker defaults for the 6 built-in
+ * English presets so legacy `CHCV0008`-tuned `PRE6` glottis/wall fields never clobber `RouteA_v12`.
+ * `fa` and `mf` leave `profile: undefined` so `HumanVoice`'s auto-activated `RouteA_v12` Female/Male
+ * baseline runs 100% untouched; `fi/fc/ml/mh` apply only clean anatomical tract/F0 offsets on top.
+ */
+const PURE_PHYSICS_EN_PRESETS: Readonly<Record<string, { f0Hz: number; profile?: VoiceProfile }>> = {
+  fa: { f0Hz: 208.0 },
+  mf: { f0Hz: 112.0 },
+  fi: { f0Hz: 192.0, profile: { base: "female", f0Hz: 192.0, accent: 0.22, pharynxScale: 1.06, oralScale: 0.99 } },
+  fc: { f0Hz: 226.0, profile: { base: { female: 0.873, child: 0.127 }, f0Hz: 226.0, accent: 0.22, pharynxScale: 0.96, oralScale: 0.94 } },
+  ml: { f0Hz: 96.0, profile: { base: "male", f0Hz: 96.0, accent: 0.22, pharynxScale: 1.09, oralScale: 1.03 } },
+  mh: { f0Hz: 128.0, profile: { base: { female: 0.30, child: 0.0 }, f0Hz: 128.0, accent: 0.22 } },
+};
+
+/** Resolve a preset's effective F0 and `VoiceProfile` for Pure-Physics English vs `CHCV0008` / CJK. */
+export function resolvePresetForMode(
+  preset: VoicePresetItem,
+  purePhysicsEn: boolean,
+): { f0Hz: number; profile: VoiceProfile | undefined } {
+  if (purePhysicsEn && !preset.custom) {
+    const pp = PURE_PHYSICS_EN_PRESETS[preset.id];
+    if (pp) return { f0Hz: pp.f0Hz, profile: pp.profile };
+  }
+  return { f0Hz: preset.f0Hz, profile: preset.profile };
+}
+
 /** Scale a preset's nominal pitch smoothly as the user moves its body across the M/F/Child triangle. */
-export function morphedPresetF0(preset: VoicePresetItem, body: BodyMix): number {
+export function morphedPresetF0(preset: VoicePresetItem, body: BodyMix, purePhysicsEn = false): number {
   const baseF0 = speakingF0(presetBodyMix(preset));
   const ratio = baseF0 > 0 ? speakingF0(body) / baseF0 : 1;
-  return Math.round(clamp(preset.f0Hz * ratio, 60, 340) * 10) / 10;
+  const nominalF0 = resolvePresetForMode(preset, purePhysicsEn).f0Hz;
+  return Math.round(clamp(nominalF0 * ratio, 60, 340) * 10) / 10;
 }
 
 const CUSTOM_STORAGE_KEY = "chimera:custom-voices:v1";

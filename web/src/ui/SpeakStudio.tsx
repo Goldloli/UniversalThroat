@@ -30,6 +30,7 @@ import {
   morphedPresetF0,
   presetBodyMix,
   removeCustomVoicePreset,
+  resolvePresetForMode,
   subscribeCustomVoices,
   voicePresetById,
   type VoicePresetItem,
@@ -44,6 +45,7 @@ import { V } from "./colors.ts";
 import {
   currentPlan,
   DEFAULT_PLANNER_TUNING,
+  isPurePhysicsEnglishMode,
   onPlan,
   preloadEnglishDict,
   READING_RATE,
@@ -151,7 +153,7 @@ interface VoiceCardMeta {
 }
 
 /** Parse a VoicePresetItem into a clean user-friendly title, timbre subtitle, and pitch tag. */
-function parseVoiceCard(preset: VoicePresetItem, uiLang: UiLang): VoiceCardMeta {
+function parseVoiceCard(preset: VoicePresetItem, uiLang: UiLang, purePhysEn = false): VoiceCardMeta {
   const raw =
     uiLang === "zh"
       ? preset.label
@@ -160,7 +162,7 @@ function parseVoiceCard(preset: VoicePresetItem, uiLang: UiLang): VoiceCardMeta 
         : (preset.labelEn ?? preset.label);
   const cleaned = raw.replace(/\s*~\s*\d+\s*Hz/i, "").trim();
   const parts = cleaned.split(/\s*·\s*/);
-  const pitch = `${Math.round(preset.f0Hz)} Hz`;
+  const pitch = `${Math.round(resolvePresetForMode(preset, purePhysEn).f0Hz)} Hz`;
 
   // English presets have a 2-letter studio code like "FA · Bright Female" -> lead with the descriptive name
   if (parts.length >= 2 && /^[A-Z]{2}$/.test(parts[0])) {
@@ -226,8 +228,8 @@ interface VoiceCardButtonProps {
   downloadTitle?: string;
 }
 
-function VoiceCardButton({ preset, active, uiLang, genderLabel, onSelect, onDelete, deleteTitle, onDownload, downloadTitle }: VoiceCardButtonProps) {
-  const meta = parseVoiceCard(preset, uiLang);
+function VoiceCardButton({ preset, active, uiLang, purePhysEn, genderLabel, onSelect, onDelete, deleteTitle, onDownload, downloadTitle }: VoiceCardButtonProps & { purePhysEn?: boolean }) {
+  const meta = parseVoiceCard(preset, uiLang, !!purePhysEn);
   return (
     <div className={`st-voice-card${active ? " active" : ""}${preset.custom ? " custom" : ""}`}>
       <button type="button" className="st-voice-card-btn" onClick={onSelect} aria-pressed={active}>
@@ -743,17 +745,24 @@ export function SpeakStudio() {
   const baseTuning = useMemo(() => spokenDefaultsFor(body), [body]);
   const baseTaper = DEFAULT_PLANNER_TUNING.phraseTaper;
 
-  const pickVoicePreset = (id: string) => {
+  const purePhysEn = isPurePhysicsEnglishMode(modelPrecision);
+
+  const pickVoicePreset = (id: string, precisionOverride?: "q8" | "f16") => {
     const preset = voicePresetById(id);
     if (!preset) return;
+    const usePure = precisionOverride !== undefined ? precisionOverride === "q8" : isPurePhysicsEnglishMode(modelPrecision);
+    const resolved = resolvePresetForMode(preset, usePure);
     setVoicePreset(preset.id);
     setBody(presetBodyMix(preset));
-    setSource({ f0: preset.f0Hz });
+    setSource({ f0: resolved.f0Hz });
     setPlanner({ accent: preset.accent });
     if (typeof preset.rate === "number" && Number.isFinite(preset.rate)) {
       edit({ rate: preset.rate });
     }
-    if (started) engine.setVoiceProfile(preset.profile);
+    if (started) {
+      engine.clearVoiceProfile?.();
+      if (resolved.profile) engine.setVoiceProfile(resolved.profile);
+    }
   };
 
   const activePresetId = voicePresetById(voicePresetId)
@@ -769,7 +778,7 @@ export function SpeakStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [activePresetId, customPresets],
   );
-  const defaultF0Val = Math.round(activePresetItem ? morphedPresetF0(activePresetItem, body) : speakingF0(body));
+  const defaultF0Val = Math.round(activePresetItem ? morphedPresetF0(activePresetItem, body, purePhysEn) : speakingF0(body));
   const baseAccent = activePresetItem ? activePresetItem.accent : DEFAULT_PLANNER_TUNING.accent;
 
   const hasPhysicsEdits = useMemo(() => {
@@ -1880,7 +1889,11 @@ export function SpeakStudio() {
                   aria-pressed={modelPrecision === "q8"}
                   disabled={modelSwitching && modelPrecision !== "q8"}
                   title={t.modelQ8Title}
-                  onClick={() => void setModelPrecision("q8")}
+                  onClick={() => {
+                    void setModelPrecision("q8").then(() => {
+                      if (lang === "en" && activePresetItem) pickVoicePreset(activePresetItem.id, "q8");
+                    });
+                  }}
                 >
                   {t.modelQ8Label}
                 </button>
@@ -1890,7 +1903,11 @@ export function SpeakStudio() {
                   aria-pressed={modelPrecision === "f16"}
                   disabled={modelSwitching && modelPrecision !== "f16"}
                   title={t.modelF16Title}
-                  onClick={() => void setModelPrecision("f16")}
+                  onClick={() => {
+                    void setModelPrecision("f16").then(() => {
+                      if (lang === "en" && activePresetItem) pickVoicePreset(activePresetItem.id, "f16");
+                    });
+                  }}
                 >
                   {t.modelF16Label}
                 </button>
@@ -2093,6 +2110,7 @@ export function SpeakStudio() {
                   preset={p}
                   active={activePresetId === p.id}
                   uiLang={uiLang}
+                  purePhysEn={purePhysEn}
                   genderLabel={t.voiceGender[p.body]}
                   onSelect={() => pickVoicePreset(p.id)}
                 />
@@ -2160,6 +2178,7 @@ export function SpeakStudio() {
                             preset={p}
                             active={activePresetId === p.id}
                             uiLang={uiLang}
+                            purePhysEn={purePhysEn}
                             genderLabel={t.voiceGender[p.body]}
                             onSelect={() => pickVoicePreset(p.id)}
                           />

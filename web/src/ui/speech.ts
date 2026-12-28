@@ -10,7 +10,7 @@ import { engine } from "../audio/AudioEngine.ts";
 import type { Gesture } from "../wasm/types.ts";
 import { ipaPhraseTexts } from "./skipped.ts";
 import { wordSpans, type WordSpan } from "./words.ts";
-import { profilePlanExtras, voicePresetById } from "./voicePresets.ts";
+import { profilePlanExtras, resolvePresetForMode, voicePresetById } from "./voicePresets.ts";
 import { getSpeakerPackSync, loadSpeakerPack } from "./voiceCloneStore.ts";
 
 /** English reading rate from the CLI (`READING_RATE`). The Speak slider starts here; a later move is kept. */
@@ -22,6 +22,11 @@ export const zh = new MandarinLexicon();
 
 /** Speak's language. `zh` is Han/toned pinyin, `ja` is kana; Sing keeps en/tr/fi for Latin script. */
 export type SpeakLang = Lang | "zh" | "ja";
+
+/** True when English is using the default pure-physics `RouteA_v12 + V7z` streaming mode. */
+export function isPurePhysicsEnglishMode(precision: ModelPrecision = useSpeech.getState().modelPrecision): boolean {
+  return g2p.cavityBytes !== null ? g2p.cavityIsPureLinear : precision === "q8";
+}
 
 /** Spoken-English baseline tuning for a body (mirrors Rust `HumanVoice::set_spoken_english(true)`). */
 export function spokenDefaultsFor(body: BodyMix): SpeechTuning {
@@ -212,7 +217,8 @@ export const useSpeech = create<SpeechState>((set, get) => ({
     engine.clearVoiceProfile?.();
     engine.setSpokenEnglish(on);
     if (preset) {
-      engine.setVoiceProfile?.(preset.profile);
+      const resolved = resolvePresetForMode(preset, isPurePhysicsEnglishMode(get().modelPrecision));
+      if (resolved.profile) engine.setVoiceProfile?.(resolved.profile);
       engine.setSpeechTuning?.({ nasalOpen: next.nasalOpen });
     } else {
       engine.setSpeechTuning?.(next);
@@ -228,7 +234,8 @@ export const useSpeech = create<SpeechState>((set, get) => ({
       const preset = voicePresetById(id);
       if (preset) {
         engine.clearVoiceProfile?.();
-        engine.setVoiceProfile?.(preset.profile);
+        const resolved = resolvePresetForMode(preset, isPurePhysicsEnglishMode(st.modelPrecision));
+        if (resolved.profile) engine.setVoiceProfile?.(resolved.profile);
         const overrides = userTuningOverrides(st.tuning, st.modifiedTuning);
         if (overrides) engine.setSpeechTuning?.(overrides);
       }
@@ -282,7 +289,8 @@ export const useSpeech = create<SpeechState>((set, get) => ({
     engine.clearVoiceProfile?.();
     engine.setSpokenEnglish(on);
     if (preset) {
-      engine.setVoiceProfile?.(preset.profile);
+      const resolved = resolvePresetForMode(preset, isPurePhysicsEnglishMode(get().modelPrecision));
+      if (resolved.profile) engine.setVoiceProfile?.(resolved.profile);
       engine.setSpeechTuning?.({ nasalOpen: next.nasalOpen });
     } else {
       engine.setSpeechTuning?.(next);
@@ -408,9 +416,11 @@ export function speakPhrases(
   const emoActive = applyWordTuning && !!o.emotion && o.emotion !== "neutral" && emoInt > 1e-4;
   engine.setCavityEnabled?.((applyWordTuning && g2p.cavityBytes !== null) || useCjkCavity);
   engine.setCavityEmotion?.(emoActive && o.emotion ? EMO_IDS[o.emotion] : 0, emoActive ? emoInt : 0.0);
+  const purePhysEn = applyWordTuning && !useCjkCavity && isPurePhysicsEnglishMode(st.modelPrecision);
   let baseProfile: Partial<VoiceProfile> | undefined;
   const preset = st.voicePresetId !== "default" ? voicePresetById(st.voicePresetId) : undefined;
-  if (preset) baseProfile = o.profilePatch ? { ...o.profilePatch, ...preset.profile } : preset.profile;
+  const resolvedPreset = preset ? resolvePresetForMode(preset, purePhysEn) : undefined;
+  if (resolvedPreset?.profile) baseProfile = o.profilePatch ? { ...o.profilePatch, ...resolvedPreset.profile } : resolvedPreset.profile;
   else if (o.profilePatch) baseProfile = o.profilePatch;
   const female = (o.body.female ?? 0) >= 0.5 || o.f0 > 145;
   const activeProfile =
@@ -418,7 +428,7 @@ export function speakPhrases(
       ? applyEmotion(baseProfile ? ({ ...baseProfile, f0Hz: o.f0 } as VoiceProfile) : undefined, o.emotion, female, emoInt)
       : baseProfile;
   if (activeProfile) {
-    if (o.profilePatch || emoActive) engine.clearVoiceProfile?.();
+    if (o.profilePatch || emoActive || purePhysEn) engine.clearVoiceProfile?.();
     engine.setVoiceProfile?.(activeProfile);
     if (o.tuning) {
       engine.setSpeechTuning?.(o.tuning);
@@ -428,7 +438,17 @@ export function speakPhrases(
     }
   } else {
     engine.clearVoiceProfile?.();
-    engine.setSpeechTuning?.(o.tuning ?? st.tuning);
+    if (preset && purePhysEn) {
+      // Keep auto-activated RouteA_v12 untouched; only apply explicit user slider edits.
+      if (o.tuning) {
+        engine.setSpeechTuning?.(o.tuning);
+      } else {
+        const overrides = userTuningOverrides(st.tuning, st.modifiedTuning);
+        if (overrides) engine.setSpeechTuning?.(overrides);
+      }
+    } else {
+      engine.setSpeechTuning?.(o.tuning ?? st.tuning);
+    }
   }
   const readingDefaults = applyWordTuning
     ? { f0Decl: 0.20932, vowelDurScale: 0.99, breathDyn: 0.05598, breathSpan: 1.09243 }

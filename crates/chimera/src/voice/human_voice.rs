@@ -1308,10 +1308,10 @@ impl VoiceTelemetry {
     }
 }
 
-/// Matched `RouteA_v10` pure-FDTD vocal-tract & glottis baseline (`w = 0.0` male .. `1.0` female)
+/// Matched `RouteA_v12` pure-FDTD vocal-tract & glottis baseline (`w = 0.0` male .. `1.0` female)
 /// auto-activated when spoken English runs with a pure-linear minimum-phase radiation compensator
 /// (`CHCR0001` or zero-text/zero-noise full-band `CHCV0003`/`CHCV0004`). Zero heap allocations.
-fn route_a_v10_profile(w: f64) -> VoiceProfile {
+fn route_a_v12_profile(w: f64) -> VoiceProfile {
     let b = |m: f64, f: f64| Some(m + (f - m) * w);
     VoiceProfile {
         pharynx_scale: b(1.03435, 1.02883),
@@ -1341,7 +1341,7 @@ fn route_a_v10_profile(w: f64) -> VoiceProfile {
         chest_freq_hz: b(170.0, 235.0),
         directivity_db: b(1.46176, 0.81194),
         zipper_wedge_ms: b(0.32, 0.46),
-        return_fillet_ms: b(0.16, 0.09),
+        return_fillet_ms: b(0.16, 0.14),
         open_skew: b(1.55, 1.15),
         oq_delta: b(0.24, 0.12372),
         posterior_gap: b(0.01799, 0.01215),
@@ -1371,8 +1371,8 @@ fn route_a_v10_profile(w: f64) -> VoiceProfile {
     }
 }
 
-/// Matched `RouteA_v10` pure-FDTD `SpokenV2Tuning` (`w = 0.0` male .. `1.0` female).
-fn route_a_v10_v2_tuning(w: f64) -> SpokenV2Tuning {
+/// Matched `RouteA_v12` pure-FDTD `SpokenV2Tuning` (`w = 0.0` male .. `1.0` female).
+fn route_a_v12_v2_tuning(w: f64) -> SpokenV2Tuning {
     let b = |m: f64, f: f64| m + (f - m) * w;
     SpokenV2Tuning {
         src_drift_fix: 1.0,
@@ -1401,12 +1401,12 @@ fn route_a_v10_v2_tuning(w: f64) -> SpokenV2Tuning {
         jet_vortex: b(0.69244, 0.48722),
         mod0_b2_scale: (w > 1e-6).then(|| b(1.0, 0.13916)),
         mod0_b3_scale: (w > 1e-6).then(|| b(1.0, 0.105)),
-        female_contact_widen: (w > 1e-6).then(|| b(1.0, 0.40622)),
+        female_contact_widen: (w > 1e-6).then(|| b(1.0, 0.0)),
         glottis_v6: 1.0,
         v6_perturb: 0.3,
         v6_slice_asym: 0.25,
         v6_oq_cap: b(0.86304, 0.86248),
-        v6_asp_diss: b(0.84615, 1.25),
+        v6_asp_diss: b(0.84615, 1.0),
         v6_dual_area: 1.0,
         v6_rad_align: 1.0,
         v6_jet_continuous: 0.0,
@@ -1906,8 +1906,8 @@ impl HumanVoice {
         let saved_f0 = self.source.f0;
         let saved_f0_explicit = self.source_f0_explicit;
         let w = smoothstep(0.0, 0.13, self.airway.body.open_phase);
-        let prof = route_a_v10_profile(w);
-        let v2 = route_a_v10_v2_tuning(w);
+        let prof = route_a_v12_profile(w);
+        let v2 = route_a_v12_v2_tuning(w);
         self.route_a_v10_active = true;
         if v2.v8_fold_contact > 0.0 {
             self.v2_tuning.v8_fold_contact = v2.v8_fold_contact;
@@ -1917,10 +1917,11 @@ impl HumanVoice {
         }
         self.apply_voice_profile(&prof);
         self.set_v2_tuning(v2);
-        self.source.f0 = saved_f0;
+        let eff_f0 = if saved_f0_explicit { saved_f0 } else { 112.0 * pow(208.0 / 112.0, w) };
+        self.source.f0 = eff_f0;
         self.source_f0_explicit = saved_f0_explicit;
         if self.clock == 0.0 {
-            self.f0 = saved_f0;
+            self.f0 = eff_f0;
         }
         self.apply_source();
         self.sync_cavity_voice_cond();
@@ -2844,13 +2845,14 @@ impl HumanVoice {
         self.apply_source();
         self.glottis.params.f0_anchor = self.source.f0;
         let default_epi = self.epilarynx_rest;
+        let prev_vc = self.propagation.voice_cond();
         let cav_f0 = p.f0_hz.unwrap_or_else(|| self.cavity_f0_hz());
         self.propagation.set_cavity_voice_cond_full(CavityVoiceCond {
             is_female: !self.male_presence && cav_f0 >= 155.0,
             f0_hz: cav_f0,
-            pharynx_scale: p.pharynx_scale.unwrap_or(1.0),
-            oral_scale: p.oral_scale.unwrap_or(1.0),
-            epilarynx: p.epilarynx.unwrap_or(default_epi),
+            pharynx_scale: p.pharynx_scale.unwrap_or(if self.route_a_v10_active { prev_vc.pharynx_scale } else { 1.0 }),
+            oral_scale: p.oral_scale.unwrap_or(if self.route_a_v10_active { prev_vc.oral_scale } else { 1.0 }),
+            epilarynx: p.epilarynx.unwrap_or(if self.route_a_v10_active { prev_vc.epilarynx } else { default_epi }),
             breathiness: p.breathiness.unwrap_or(self.source.breathiness),
         });
         if self.clock == 0.0 {

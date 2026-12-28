@@ -226,6 +226,14 @@ export class EnglishG2P {
     return this._cavityBytes;
   }
 
+  /** True when the loaded English cavity blob is a strictly pure-linear minimum-phase filter (`CHCV0004`/`CHCR0001`). */
+  get cavityIsPureLinear(): boolean {
+    const b = this._cavityBytes;
+    if (!b || b.length < 8) return false;
+    const m = String.fromCharCode(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
+    return m === "CHCV0004" || m === "CHCR0001";
+  }
+
   /** Load the gzipped dictionary ("word\tPHONES" lines) and, if hosted alongside it, the pure-Rust
    *  English neural OOV G2P (`g2p-en.chgp.gz`), prosody controller (`prosody-en.chcf.gz`), and
    *  neural semantic encoder (`sem-en.chsm.gz`).
