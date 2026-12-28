@@ -242,30 +242,24 @@
 <a id="quick-start"></a>
 ## 快速开始
 
-### 1. 本地启动 3D Studio
-需要 Rust `wasm32-unknown-unknown` 与 [Bun](https://bun.sh)（或直接免安装体验 **[noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)**）：
+> **提示：** 建议带 `--depth 1` 浅克隆，跳过历史大包，立刻节省约 **420 MB** 下载流量。
 
+### 1. 30 秒本地原生 Rust CLI 发声
 ```bash
-git clone https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat/web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                                           # Rust 工作区 + WASM/UI 测试套件
+git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat
+./quickstart.sh                                  # 编译 chimera-cli 并合成首段 quickstart.wav
 ```
 
-### 2. 原生 Rust CLI
+### 2. 兼容 OpenAI 格式的本地 TTS API & Open WebUI（零 GPU）
+内置交互式 Swagger 文档位于 `/docs`，详细对接见 **[Open WebUI 零 GPU 语音指南](open-webui.md)**：
 
 ```bash
-cargo run --release -p chimera-cli -- render text "Every sound comes from air and geometry." --conformer --out speech.wav
-cargo run --release -p chimera-cli -- render text "No samples. Just physics." --conformer --profile speaker.voice.json --out cloned.wav
-cargo run --release -p chimera-cli -- render text "Pure physics." --out speech_raw.wav
-```
+# 方式 A：原生启动（自动安装 tools/api-server/requirements.txt）
+./quickstart.sh --serve
 
-<a id="rest-api"></a>
-### 3. 兼容 OpenAI 格式的 REST API
-内置交互式 Swagger 文档位于 `/docs`：
-
-```bash
-cargo build --release -p chimera-cli
-python3 tools/api-server/server.py --host 0.0.0.0 --port 8780
+# 方式 B：一条命令启动 Docker Compose（含 Open WebUI，访问 http://localhost:3000）
+docker compose -f docker-compose.openwebui.yml up --build
 ```
 
 ```bash
@@ -281,6 +275,18 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   -d '{"input":"Every sound comes from air and geometry.","voice":"fa","emotion":"happy","emotion_intensity":1.0}' \
   --output speech.wav
 ```
+
+### 3. DAW 编曲插件（CLAP / VST3 / AU）与本地 3D Studio
+```bash
+# 构建跨平台 DAW 乐器插件
+cargo build --profile plugin -p chimera-plugin
+
+# 本地启动 3D Studio（需要 Rust wasm32-unknown-unknown 与 Bun）
+cd web && bun install && bun run dev   # http://127.0.0.1:5317
+bun run test                           # Rust 工作区 + WASM/UI 测试套件
+```
+
+> **深度工程与社区入口：** [无神经声码器 3D 物理声道 Rust 复现长文](engineering-no-vocoder-fdtd.md) · [Open WebUI 零 GPU 集成指南](open-webui.md) · [67B/700B 作品墙 #1044](https://github.com/babysor/UniversalThroat/issues/1044) · [猫声盲听实验 #1046](https://github.com/babysor/UniversalThroat/issues/1046) · [第 9 个物种投票 #1039](https://github.com/babysor/UniversalThroat/issues/1039)
 
 <details>
 <summary><strong>查看全部 API 端点、声音克隆与可选本地 GPU 服务</strong></summary>

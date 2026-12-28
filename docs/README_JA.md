@@ -240,30 +240,25 @@ CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\te
 <a id="quick-start"></a>
 ## クイックスタート
 
-### 1. ローカルで 3D Studio を起動
-Rust `wasm32-unknown-unknown` と [Bun](https://bun.sh) が必要です（インストール不要のオンライン版は **[noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)**）：
+> **ヒント：** `--depth 1` を付けると履歴データを省略でき、ダウンロード量を約 **420 MB** 削減できます。
 
+### 1. 30 秒でローカル Rust CLI 発話
 ```bash
-git clone https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat/web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                                           # Rust ワークスペース + WASM/UI テスト
-```
-
-### 2. ネイティブ Rust CLI
-
-```bash
-cargo run --release -p chimera-cli -- render text "Every sound comes from air and geometry." --conformer --out speech.wav
-cargo run --release -p chimera-cli -- render text "No samples. Just physics." --conformer --profile speaker.voice.json --out cloned.wav
-cargo run --release -p chimera-cli -- render text "Pure physics." --out speech_raw.wav
+git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat
+./quickstart.sh                                  # chimera-cli をビルドし quickstart.wav を生成
 ```
 
 <a id="rest-api"></a>
-### 3. OpenAI 互換 REST API
-インタラクティブな Swagger UI は `/docs` で利用可能です：
+### 2. OpenAI 互換ローカル TTS API & Open WebUI（GPU 不要）
+インタラクティブな Swagger UI は `/docs` で利用可能です（詳細は **[Open WebUI ガイド](open-webui.md)**）：
 
 ```bash
-cargo build --release -p chimera-cli
-python3 tools/api-server/server.py --host 0.0.0.0 --port 8780
+# 方法 A：ローカル起動（tools/api-server/requirements.txt を自動導入）
+./quickstart.sh --serve
+
+# 方法 B：Docker Compose で Open WebUI と一括起動（http://localhost:3000）
+docker compose -f docker-compose.openwebui.yml up --build
 ```
 
 ```bash
@@ -279,6 +274,18 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   -d '{"input":"Every sound comes from air and geometry.","voice":"fa","emotion":"happy","emotion_intensity":1.0}' \
   --output speech.wav
 ```
+
+### 3. DAW プラグイン（CLAP / VST3 / AU）& ローカル 3D Studio
+```bash
+# クロスプラットフォーム DAW 音源プラグインをビルド
+cargo build --profile plugin -p chimera-plugin
+
+# ローカル 3D Studio を起動（Rust wasm32-unknown-unknown と Bun が必要）
+cd web && bun install && bun run dev   # http://127.0.0.1:5317
+bun run test                           # Rust ワークスペース + WASM/UI テスト
+```
+
+> **技術解説 & コミュニティ：** [ニューラルボコーダなし 3D 物理声道 Rust 解説](engineering-no-vocoder-fdtd.md) · [Open WebUI ガイド](open-webui.md) · [67B/700B ショーケース #1044](https://github.com/babysor/UniversalThroat/issues/1044) · [猫声ブラインド実験 #1046](https://github.com/babysor/UniversalThroat/issues/1046) · [第 9 種投票 #1039](https://github.com/babysor/UniversalThroat/issues/1039)
 
 <details>
 <summary><strong>全 API エンドポイント・音声クローン・オプションのローカル GPU サービス</strong></summary>

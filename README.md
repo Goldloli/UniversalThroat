@@ -242,30 +242,32 @@ Today, **v2** gives it a real throat: lungs, vocal folds, a tongue, and even a t
 <a id="quick-start"></a>
 ## Quick Start
 
-### 1. Local 3D Studio
-Requires Rust `wasm32-unknown-unknown` + [Bun](https://bun.sh) (or skip installation completely at **[noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)**):
+> **Tip:** Use `--depth 1` to skip legacy history and save ~420 MB on download.
 
+### 1. 30-Second Native Rust CLI & Local Speech
 ```bash
-git clone https://github.com/babysor/UniversalThroat.git
-cd UniversalThroat/web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                                           # Rust workspace + WASM/UI test suites
+git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat
+./quickstart.sh                                  # builds chimera-cli & renders quickstart.wav
 ```
 
-### 2. Native Rust CLI
-
+Or invoke `chimera-cli` directly (output arg is a filename stem → `<stem>.wav`):
 ```bash
-cargo run --release -p chimera-cli -- render text "Every sound comes from air and geometry." --conformer --out speech.wav
-cargo run --release -p chimera-cli -- render text "No samples. Just physics." --conformer --profile speaker.voice.json --out cloned.wav
-cargo run --release -p chimera-cli -- render text "Pure physics." --out speech_raw.wav
+cargo run --release -p chimera-cli -- render text speech "Every sound comes from air and geometry." female --conformer
+cargo run --release -p chimera-cli -- render text cloned "No samples. Just physics." female --conformer --profile speaker.voice.json
+cargo run --release -p chimera-cli -- render text speech_raw "Pure physics." male
 ```
 
 <a id="rest-api"></a>
-### 3. OpenAI-Compatible Local TTS API
-Drop-in replacement for OpenAI `/v1/audio/speech` with interactive Swagger UI at `/docs`:
+### 2. OpenAI-Compatible Local TTS API & Open WebUI (Zero GPU)
+Drop-in replacement for OpenAI `/v1/audio/speech` with interactive Swagger UI at `/docs` — see **[docs/open-webui.md](docs/open-webui.md)** for full Open WebUI setup:
 
 ```bash
-cargo build --release -p chimera-cli
-python3 tools/api-server/server.py --host 0.0.0.0 --port 8780
+# Option A: Native local server (installs tools/api-server/requirements.txt automatically)
+./quickstart.sh --serve
+
+# Option B: One-command Docker Compose with Open WebUI (http://localhost:3000)
+docker compose -f docker-compose.openwebui.yml up --build
 ```
 
 ```python
@@ -273,7 +275,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8780/v1", api_key="local")
 with client.audio.speech.with_streaming_response.create(
-    model="universal-throat", voice="fa", input="Every sound comes from air and geometry."
+    model="universal-throat", voice="nova", input="Every sound comes from air and geometry."
 ) as resp:
     resp.stream_to_file("speech.wav")
 ```
@@ -285,7 +287,23 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   --output speech.wav
 ```
 
-> **Community Hubs:** Share your **67 B gesture files & 700 B `.voice.json` voices** in **[#1044](https://github.com/babysor/UniversalThroat/issues/1044)** · Join the **Cat Blind Listening Experiment** in **[#1046](https://github.com/babysor/UniversalThroat/issues/1046)** · Vote on the **next pure-FDTD living species** in **[#1039](https://github.com/babysor/UniversalThroat/issues/1039)** · See the **2026 Roadmap** in **[#1045](https://github.com/babysor/UniversalThroat/issues/1045)**.
+### 3. DAW Instrument Plugin (CLAP / VST3 / AU) & Local 3D Studio
+```bash
+# Cross-platform DAW instrument plugin (unwinding profile required by audio hosts)
+cargo build --profile plugin -p chimera-plugin
+
+# Local 3D Web Studio (requires Rust wasm32-unknown-unknown + Bun)
+cd web && bun install && bun run dev   # http://127.0.0.1:5317
+bun run test                           # Rust workspace + WASM/UI test suites
+```
+
+> **Engineering Deep Dive & Community Hubs:**
+> Read **[How We Simulated a 3D Vocal Tract in Rust Without a Neural Vocoder](docs/engineering-no-vocoder-fdtd.md)** ·
+> **[Open WebUI Zero-GPU Guide](docs/open-webui.md)** ·
+> Share **67 B gestures & 700 B `.voice.json`** in **[#1044](https://github.com/babysor/UniversalThroat/issues/1044)** ·
+> **Cat Blind Listening Experiment** in **[#1046](https://github.com/babysor/UniversalThroat/issues/1046)** ·
+> Vote on **Species #9** in **[#1039](https://github.com/babysor/UniversalThroat/issues/1039)** ·
+> **2026 Roadmap** in **[#1045](https://github.com/babysor/UniversalThroat/issues/1045)**.
 
 <details>
 <summary><strong>All API Endpoints, Voice Cloning &amp; Optional GPU Services</strong></summary>
