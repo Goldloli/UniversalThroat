@@ -35,7 +35,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/kpi-strip-ja-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/kpi-strip-ja-light.svg" />
-  <img alt="Universal Throat 主要指標：UTMOSv2 3.693、Seed-TTS 英語 2.09% norm WER、約 700 B 音声クローン、オーディオスレッド 0 B 確保、9.96 MB 純物理英語（合計 20 MB）" src="assets/kpi-strip-ja-light.svg" width="100%" />
+  <img alt="Universal Throat 主要指標：UTMOSv2 3.693、Seed-TTS 英語 2.09% norm WER、約 700 B 音声クローン、オーディオスレッド 0 B 確保、11.81 MB 純物理英語（合計 21.8 MB）" src="assets/kpi-strip-ja-light.svg" width="100%" />
 </picture>
 
 </div>
@@ -166,7 +166,7 @@
 | 項目 | 実測値 | 検証手段 |
 | :--- | :--- | :--- |
 | **WASM エンジンバイナリ** | **SIMD128 Release**（`chimera.wasm`、`RUSTFLAGS="-C target-feature=+simd128"`） | `bun run wasm` |
-| **オフライン純 Rust アセット** | `prosody-en.chcf.gz`（**9.96 MB**、100% 純物理 `RouteA_v10 + V7z_fast_ZeroText`、`n_text=0`、ボコーダゼロ・WebGPU 不要）+ `sem-en.chsm.gz`（**8.14 MB**）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英語合計 20.0 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | Web Worker 内 Pure Rust / WASM SIMD128（~213 ms 遅延）；0-alloc AudioWorklet |
+| **オフライン純 Rust アセット** | `prosody-en.chcf.gz`（**11.81 MB**、100% 純物理 `RouteA_v12 + V7z_ZeroText`、`n_text=0`、ボコーダゼロ・WebGPU 不要）+ `sem-en.chsm.gz`（**8.14 MB**）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英語合計 21.8 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | Web Worker 内 Pure Rust / WASM SIMD128（~213 ms 遅延）；0-alloc AudioWorklet |
 | **リアルタイム FDTD CPU 負荷** *（1 コア、128 サンプル）* | **~34–36%**（`os=2`、96 kHz FDTD）/ **~16.8%**（`os=1`） | `cargo run --release --example bench` |
 | **オーディオスレッドのヒープ確保** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
 | **サンプルレート安定性** | **16 kHz – 96 kHz**（NaN ゼロ、Bluetooth ヘッドセット対応） | `cargo test --test engine the_voice_holds` |
@@ -244,8 +244,9 @@ CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\te
 Rust `wasm32-unknown-unknown` と [Bun](https://bun.sh) が必要です（インストール不要のオンライン版は **[noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)**）：
 
 ```bash
-cd web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                           # Rust 68 スイート + WASM/UI 142 テスト
+git clone https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat/web && bun install && bun run dev   # http://127.0.0.1:5317
+bun run test                                           # Rust ワークスペース + WASM/UI テスト
 ```
 
 ### 2. ネイティブ Rust CLI

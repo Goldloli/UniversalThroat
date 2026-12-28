@@ -20,6 +20,7 @@ button:disabled{cursor:default}
 #choices button:last-child{flex:1.55}
 #choices button:hover{background:#3b5150}
 .fine{font-size:13px;line-height:1.65;color:#afbebc;width:min(100%,380px);margin:17px 0 0}
+.share-exp:not([hidden]){display:block;color:#ffdf98;text-decoration:underline;margin-top:12px}
 .mouth{transform-origin:218px 238px;transform:scaleY(.05)}
 .kitten{transform-origin:217px 269px;animation:nap 5s ease-in-out infinite}
 .stars{animation:glow 3s ease-in-out infinite}

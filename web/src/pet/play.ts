@@ -15,6 +15,7 @@ const phase = el("#phase"), title = el("h1"), story = el("#story");
 const listen = el("#listen") as HTMLButtonElement;
 const mine = el("#mine") as HTMLButtonElement;
 const choices = el("#choices");
+const shareExp = document.querySelector<HTMLAnchorElement>("#share-exp");
 const input = el("input") as HTMLInputElement;
 const room = el(".room");
 const letters = ["A","B","C"];
@@ -144,6 +145,7 @@ async function start(files?:File[]) {
   const newRound=!!files || !round || revealed;
   revealed=false;
   choices.hidden=true;
+  if(shareExp) shareExp.hidden=true;
   listen.disabled=mine.disabled=true;
   listen.textContent="正在准备…";
   try {
@@ -202,6 +204,7 @@ async function start(files?:File[]) {
   story.textContent=(i===round.answer ? "你选中了。":i===3?"听不出来也很有用。":"你选的是 "+letters[i]+" 声。")+
     "这轮只比较模型拟合和两种音色变化，还不能证明能认出某一只猫。";
   choices.hidden=true;
+  if(shareExp) shareExp.hidden=false;
   listen.textContent="▶　打乱顺序再听";
 });
 listen.onclick=()=>void start();

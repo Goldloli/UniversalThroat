@@ -25,6 +25,8 @@ const {
   PERFORMANCE_TAG_BASE,
   buildAtlasPlan,
   buildLiveActionGesture,
+  decodePerformanceHash,
+  encodePerformanceHash,
   parsePerformance,
   renderChoirOffline,
   renderPerformanceOffline,
@@ -202,5 +204,15 @@ describe("02 worklet live press/release ack & recovery", () => {
     }
     const openEnded = scoreJson().filter((g) => g.tag !== undefined && g.tag >= PERFORMANCE_TAG_BASE && g.t1 > 30);
     expect(openEnded.length).toBe(0);
+  });
+
+  test("5. URL hash sharing: 67-byte gesture round-trips via #g= token and rejects garbage", () => {
+    const token = encodePerformanceHash(ATLAS_HUM_SAMPLE);
+    expect(token.length).toBeGreaterThan(20);
+    expect(token).not.toMatch(/[+/=]/);
+    expect(decodePerformanceHash(`#g=${token}`)).toEqual(ATLAS_HUM_SAMPLE);
+    expect(decodePerformanceHash(token)).toEqual(ATLAS_HUM_SAMPLE);
+    expect(decodePerformanceHash("#g=not-valid-base64!!!")).toBeNull();
+    expect(decodePerformanceHash("")).toBeNull();
   });
 });

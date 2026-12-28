@@ -109,7 +109,7 @@ function TopBar() {
           </a>
         )}
         {!inPlugin && (
-          <a className="repo-link" href="https://github.com/NoizAI/universal-throat" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub">
+          <a className="repo-link" href="https://github.com/babysor/UniversalThroat" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Universal Throat on GitHub">
             <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
               <path
                 fill="currentColor"

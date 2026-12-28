@@ -249,6 +249,37 @@ export function serializePerformance(perf: PerformanceFile): string {
   });
 }
 
+/** Encode a PerformanceFile into a compact URL-safe base64 token for `#g=...` sharing. */
+export function encodePerformanceHash(perf: PerformanceFile): string {
+  const json = serializePerformance(perf);
+  const bytes = new TextEncoder().encode(json);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+/** Decode a `#g=...` URL hash (or raw token) back into a validated PerformanceFile, or null if absent/invalid. */
+export function decodePerformanceHash(hashOrToken: string): PerformanceFile | null {
+  try {
+    const trimmed = hashOrToken.replace(/^#/, "");
+    let token = trimmed;
+    if (trimmed.includes("=")) {
+      const params = new URLSearchParams(trimmed);
+      token = params.get("g") ?? "";
+    }
+    if (!token) return null;
+    const b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+    const bin = atob(b64 + pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    return parsePerformance(json);
+  } catch {
+    return null;
+  }
+}
+
 /** Build an open-ended live action gesture (press M / O / X on the audio thread). */
 export function buildLiveActionGesture(action: ActivePerformanceAction, tag: number): Gesture {
   const spec = ACTION_SPECS[action];

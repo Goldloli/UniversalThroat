@@ -35,7 +35,7 @@ Clone any voice in 5 seconds **right in your browser** (zero Python, zero server
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/kpi-strip-en-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/kpi-strip-en-light.svg" />
-  <img alt="Universal Throat Key Metrics: UTMOSv2 3.693, Seed-TTS EN 2.09% norm WER, ~700 B Voice Clone, 0 B Audio Alloc, 9.96 MB Pure-Physics EN (20 MB total)" src="docs/assets/kpi-strip-en-light.svg" width="100%" />
+  <img alt="Universal Throat Key Metrics: UTMOSv2 3.693, Seed-TTS EN 2.09% norm WER, ~700 B Voice Clone, 0 B Audio Alloc, 11.81 MB Pure-Physics EN (21.8 MB total)" src="docs/assets/kpi-strip-en-light.svg" width="100%" />
 </picture>
 
 </div>
@@ -168,7 +168,7 @@ Voices can be cloned purely as **87-parameter physical vocal-tract anatomy (~700
 | Property | Measured Value | Enforced By |
 | :--- | :--- | :--- |
 | **WASM Engine Binary** | **SIMD128 Release** (`chimera.wasm`, `RUSTFLAGS="-C target-feature=+simd128"`) | `bun run wasm` |
-| **Offline Pure-Rust Assets** | `prosody-en.chcf.gz` (**9.96 MB**, 100% pure-physics `RouteA_v10 + V7z_fast_ZeroText`, `n_text=0`, `-77.6%` vs `CHCV0008`, zero neural vocoder / zero WebGPU required for EN) + `sem-en.chsm.gz` (**8.14 MB**, `CHSM0001`) + `g2p-en.chgp.gz` (**1.03 MB**) + `cmudict.txt.gz` (**0.87 MB**) = **20.0 MB total EN** · `cavity-cjk-lora.chcl.gz` (**7.15 MiB**) · optional `CHCV0008` studio cavity for ZH/JA | Pure-Rust / WASM SIMD128 in Web Worker (~213 ms streaming latency); 0-alloc AudioWorklet |
+| **Offline Pure-Rust Assets** | `prosody-en.chcf.gz` (**11.81 MB**, 100% pure-physics `RouteA_v12 + V7z_ZeroText`, `n_text=0`, zero neural vocoder / zero WebGPU required for EN) + `sem-en.chsm.gz` (**8.14 MB**, `CHSM0001`) + `g2p-en.chgp.gz` (**1.03 MB**) + `cmudict.txt.gz` (**0.87 MB**) = **21.8 MB total EN** · `cavity-cjk-lora.chcl.gz` (**7.15 MiB**) · optional `CHCV0008` studio cavity for ZH/JA | Pure-Rust / WASM SIMD128 in Web Worker (~213 ms streaming latency); 0-alloc AudioWorklet |
 | **Real-Time FDTD CPU Load** *(1 core, 128-sample block)* | **~34–36%** (`os=2`, 96 kHz FDTD) / **~16.8%** (`os=1`) | `cargo run --release --example bench` |
 | **Audio-Thread Heap Allocations** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
 | **Sample-Rate Stability** | **16 kHz – 96 kHz** (zero NaN, even Bluetooth headsets) | `cargo test --test engine the_voice_holds` |
@@ -246,8 +246,9 @@ Today, **v2** gives it a real throat: lungs, vocal folds, a tongue, and even a t
 Requires Rust `wasm32-unknown-unknown` + [Bun](https://bun.sh) (or skip installation completely at **[noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)**):
 
 ```bash
-cd web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                           # 68 Rust suites + 142 WASM/UI tests
+git clone https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat/web && bun install && bun run dev   # http://127.0.0.1:5317
+bun run test                                           # Rust workspace + WASM/UI test suites
 ```
 
 ### 2. Native Rust CLI
@@ -259,12 +260,22 @@ cargo run --release -p chimera-cli -- render text "Pure physics." --out speech_r
 ```
 
 <a id="rest-api"></a>
-### 3. OpenAI-Compatible REST API
-Includes interactive Swagger UI at `/docs`:
+### 3. OpenAI-Compatible Local TTS API
+Drop-in replacement for OpenAI `/v1/audio/speech` with interactive Swagger UI at `/docs`:
 
 ```bash
 cargo build --release -p chimera-cli
 python3 tools/api-server/server.py --host 0.0.0.0 --port 8780
+```
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8780/v1", api_key="local")
+with client.audio.speech.with_streaming_response.create(
+    model="universal-throat", voice="fa", input="Every sound comes from air and geometry."
+) as resp:
+    resp.stream_to_file("speech.wav")
 ```
 
 ```bash
@@ -273,6 +284,8 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   -d '{"input":"Every sound comes from air and geometry.","voice":"fa","emotion":"happy","emotion_intensity":1.0}' \
   --output speech.wav
 ```
+
+> **Community Hubs:** Share your **67 B gesture files & 700 B `.voice.json` voices** in **[#1044](https://github.com/babysor/UniversalThroat/issues/1044)** · Join the **Cat Blind Listening Experiment** in **[#1046](https://github.com/babysor/UniversalThroat/issues/1046)** · Vote on the **next pure-FDTD living species** in **[#1039](https://github.com/babysor/UniversalThroat/issues/1039)** · See the **2026 Roadmap** in **[#1045](https://github.com/babysor/UniversalThroat/issues/1045)**.
 
 <details>
 <summary><strong>All API Endpoints, Voice Cloning &amp; Optional GPU Services</strong></summary>

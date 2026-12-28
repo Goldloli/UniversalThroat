@@ -331,6 +331,9 @@ export interface StudioStrings {
     exportJson: string;
     importJson: string;
     exportWav: string;
+    shareLink: string;
+    shareShowcase: string;
+    linkCopied: string;
     sampleLoaded: string;
     importedOk: (n: number) => string;
     wavExported: string;
@@ -572,6 +575,9 @@ const STRINGS: Record<UiLang, StudioStrings> = {
       exportJson: "导出 JSON",
       importJson: "导入 JSON",
       exportWav: "导出三声部 WAV",
+      shareLink: "复制 67B 分享链",
+      shareShowcase: "投稿 #1044 ↗",
+      linkCopied: "已复制可重演链接（含手势数据），发给好友打开即听",
       sampleLoaded: "已载入 Atlas-Hum.json（67 字节）",
       importedOk: (n) => `已导入 ${n} 条动作事件并开始重演`,
       wavExported: "已导出三声部混音 WAV",
@@ -811,6 +817,9 @@ const STRINGS: Record<UiLang, StudioStrings> = {
       exportJson: "Download JSON",
       importJson: "Import JSON",
       exportWav: "Export Choir WAV",
+      shareLink: "Copy Share Link",
+      shareShowcase: "Submit to #1044 ↗",
+      linkCopied: "Shareable link copied — anyone opening it replays this exact gesture",
       sampleLoaded: "Loaded Atlas-Hum.json (67 bytes)",
       importedOk: (n) => `Imported ${n} gesture events and replaying`,
       wavExported: "Exported 3-voice stereo choir WAV",
@@ -1050,6 +1059,9 @@ const STRINGS: Record<UiLang, StudioStrings> = {
       exportJson: "JSON 保存",
       importJson: "JSON 読込",
       exportWav: "3 声部 WAV 出力",
+      shareLink: "共有リンクをコピー",
+      shareShowcase: "#1044 に投稿 ↗",
+      linkCopied: "ジェスチャー付き共有リンクをコピーしました",
       sampleLoaded: "Atlas-Hum.json（67 バイト）を読み込みました",
       importedOk: (n) => `${n} 件のジェスチャーを読み込み、再生中です`,
       wavExported: "3 声部ステレオ WAV を書き出しました",

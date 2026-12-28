@@ -25,6 +25,8 @@ import {
   buildAtlasPlan,
   buildLiveActionGesture,
   canonicalizeEvents,
+  decodePerformanceHash,
+  encodePerformanceHash,
   parsePerformance,
   performanceBodyFromMix,
   renderChoirOffline,
@@ -44,6 +46,14 @@ const STORAGE_KEY = "chimera:playable-performance:v1";
 const LIP_AP_IDX = CONTROL_KEYS.indexOf("lipAp");
 
 function loadStoredPerformance(): PerformanceFile | null {
+  try {
+    if (typeof window !== "undefined" && window.location.hash) {
+      const fromHash = decodePerformanceHash(window.location.hash);
+      if (fromHash) return fromHash;
+    }
+  } catch {
+    // ignore malformed hash
+  }
   try {
     if (typeof localStorage === "undefined") return null;
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -432,6 +442,31 @@ export function PlayableVoiceCard() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const copyShareLink = async () => {
+    try {
+      const token = encodePerformanceHash(currentPerf);
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", "sing");
+      url.hash = `g=${token}`;
+      const href = url.toString();
+      window.history.replaceState(null, "", `#g=${token}`);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(href);
+      }
+      setErrorMsg(null);
+      setStatusMsg(t.linkCopied);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const showcaseIssueUrl = useMemo(() => {
+    const u = new URL("https://github.com/babysor/UniversalThroat/issues/new");
+    u.searchParams.set("template", "voice_showcase.yml");
+    u.searchParams.set("payload_json", serializedJson);
+    return u.toString();
+  }, [serializedJson]);
+
   const onImportFile = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -627,6 +662,18 @@ export function PlayableVoiceCard() {
         <button type="button" className="playable-tool accent" disabled={choirBusy} onClick={() => void exportChoirWav()}>
           {t.exportWav}
         </button>
+        <button type="button" className="playable-tool" onClick={() => void copyShareLink()}>
+          {t.shareLink}
+        </button>
+        <a
+          className="playable-tool"
+          href={showcaseIssueUrl}
+          target="_blank"
+          rel="noreferrer"
+          style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+        >
+          {t.shareShowcase}
+        </a>
         <input
           ref={importInputRef}
           type="file"

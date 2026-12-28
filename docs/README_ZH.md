@@ -35,7 +35,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/kpi-strip-zh-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/kpi-strip-zh-light.svg" />
-  <img alt="Universal Throat 核心指标：UTMOSv2 3.693、Seed-TTS 英文 2.09% norm WER、~700 B 声道克隆、0 B 音频线程分配、9.96 MB 纯物理英文默认包（总计 20 MB）" src="assets/kpi-strip-zh-light.svg" width="100%" />
+  <img alt="Universal Throat 核心指标：UTMOSv2 3.693、Seed-TTS 英文 2.09% norm WER、~700 B 声道克隆、0 B 音频线程分配、11.81 MB 纯物理英文默认包（总计 21.8 MB）" src="assets/kpi-strip-zh-light.svg" width="100%" />
 </picture>
 
 </div>
@@ -168,7 +168,7 @@
 | 属性 | 实测值 | 保障机制 |
 | :--- | :--- | :--- |
 | **WASM 引擎二进制** | **SIMD128 Release**（`chimera.wasm`，`RUSTFLAGS="-C target-feature=+simd128"`） | `bun run wasm` |
-| **离线纯 Rust 资产** | `prosody-en.chcf.gz`（**9.96 MB**，100% 纯物理 `RouteA_v10 + V7z_fast_ZeroText`，`n_text=0`，较 `CHCV0008` 体积缩减 `-77.6%`，零神经声码器、英文无需 WebGPU）+ `sem-en.chsm.gz`（**8.14 MB**，`CHSM0001`）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英文总计 20.0 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | 纯 Rust / WASM SIMD128 运行于 Web Worker（~213 ms 流式延迟）；0 分配 AudioWorklet |
+| **离线纯 Rust 资产** | `prosody-en.chcf.gz`（**11.81 MB**，100% 纯物理 `RouteA_v12 + V7z_ZeroText`，`n_text=0`，零神经声码器、英文无需 WebGPU）+ `sem-en.chsm.gz`（**8.14 MB**，`CHSM0001`）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英文总计 21.8 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | 纯 Rust / WASM SIMD128 运行于 Web Worker（~213 ms 流式延迟）；0 分配 AudioWorklet |
 | **实时 FDTD CPU 负载** *（单核，128 采样块）* | **~34–36%**（`os=2`，96 kHz FDTD）/ **~16.8%**（`os=1`） | `cargo run --release --example bench` |
 | **音频线程堆内存分配** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
 | **采样率稳定性** | **16 kHz – 96 kHz**（零 NaN，兼容蓝牙耳机） | `cargo test --test engine the_voice_holds` |
@@ -246,8 +246,9 @@
 需要 Rust `wasm32-unknown-unknown` 与 [Bun](https://bun.sh)（或直接免安装体验 **[noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)**）：
 
 ```bash
-cd web && bun install && bun run dev   # http://127.0.0.1:5317
-bun run test                           # 68 个 Rust 测试套件 + 142 个 WASM/UI 测试
+git clone https://github.com/babysor/UniversalThroat.git
+cd UniversalThroat/web && bun install && bun run dev   # http://127.0.0.1:5317
+bun run test                                           # Rust 工作区 + WASM/UI 测试套件
 ```
 
 ### 2. 原生 Rust CLI
