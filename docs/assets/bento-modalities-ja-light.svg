@@ -6,10 +6,10 @@
 <rect x="248.0" y="88" width="108" height="42" rx="9" fill="#ECE5D9" stroke="#E3DCD0" stroke-width="0.8"/>
 <line x1="258.0" y1="109" x2="346.0" y2="109" stroke="#E3DCD0" stroke-width="0.8"/>
 <polyline points="258.0,109.0 260.1,109.8 262.1,110.9 264.1,110.8 266.2,110.1 268.2,109.4 270.3,106.8 272.4,102.6 274.4,101.3 276.4,106.0 278.5,113.0 280.6,116.3 282.6,115.8 284.6,115.4 286.7,114.3 288.8,108.2 290.8,98.6 292.9,94.4 294.9,100.4 296.9,109.9 299.0,115.0 301.1,116.4 303.1,118.8 305.1,119.7 307.2,113.1 309.2,101.6 311.3,95.3 313.4,98.7 315.4,105.7 317.4,109.7 319.5,112.3 321.6,116.4 323.6,118.9 325.6,115.0 327.7,107.2 329.8,102.6 331.8,103.4 333.9,106.0 335.9,107.5 337.9,108.8 340.0,110.6 342.1,111.1 344.1,109.9 346.1,109.0" fill="none" stroke="#C4452D" stroke-width="1.8" stroke-linecap="round"/>
-<text x="22.0" y="154.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.2" fill="#181715">多言語・感情表現スピーチ</text>
-<text x="22.0" y="181.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">英・中・日・任意 IPA と 5 感情（0–150% 強度）。</text>
-<text x="22.0" y="201.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">48 kHz WebGPU / WASM で完全オフライン実行。</text>
-<g><rect x="22.0" y="226" width="104" height="22" rx="11.0" fill="#F8E6E1"/><text x="74.0" y="241.0" text-anchor="middle" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.2" font-weight="600" fill="#C4452D">48 kHz · 5 感情</text></g>
+<text x="22.0" y="154.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.2" fill="#181715">純物理・多言語オフライン発話</text>
+<text x="22.0" y="181.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">英語デフォルトは 9.96 MB 純物理（ボコーダゼロ）。</text>
+<text x="22.0" y="201.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">英・中・日・任意 IPA を 48 kHz 完全オフライン実行。</text>
+<g><rect x="22.0" y="226" width="135" height="22" rx="11.0" fill="#F8E6E1"/><text x="89.5" y="241.0" text-anchor="middle" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.2" font-weight="600" fill="#C4452D">9.96 MB 英語 · 純物理</text></g>
 <rect x="392.0" y="70" width="376.0" height="192" rx="15" fill="#FAF7F2" stroke="#E3DCD0" stroke-width="1"/><line x1="407.0" y1="70.8" x2="753.0" y2="70.8" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/>
 <text x="414.0" y="100.0" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.2" font-weight="700" letter-spacing="0.8" fill="#0E7C66">VOICE CLONING · クローン</text>
 <rect x="640.0" y="88" width="108" height="42" rx="9" fill="#ECE5D9" stroke="#E3DCD0" stroke-width="0.8"/>
@@ -104,8 +104,8 @@
 <line x1="1125.8" y1="332" x2="1125.8" y2="310.0" stroke="#0E7C66" stroke-width="1" stroke-opacity="0.35"/>
 <circle cx="1125.8" cy="310.0" r="2.7" fill="#0E7C66"/>
 <polyline points="1046.0,308.0 1057.4,316.0 1068.8,328.0 1080.2,330.0 1091.6,320.0 1103.0,325.0 1114.4,313.0 1125.8,310.0" fill="none" stroke="#877F74" stroke-width="1" stroke-dasharray="2 2"/>
-<text x="806.0" y="362.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.2" fill="#181715">8 種の生き物 &amp; BodyMix</text>
-<text x="806.0" y="389.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">鳴禽シリンックス、猫、アリゲーター、象、狼、</text>
-<text x="806.0" y="409.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">ウシガエル、ヘラジカ、アザラシを純物理合成。</text>
-<g><rect x="806.0" y="434" width="102" height="22" rx="11.0" fill="#E1F3EE"/><text x="857.0" y="449.0" text-anchor="middle" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.2" font-weight="600" fill="#0E7C66">8 種 · 純 FDTD</text></g>
+<text x="806.0" y="362.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.2" fill="#181715">8 種の生物 + ペット声クローン</text>
+<text x="806.0" y="389.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">猫・犬・鳴禽の純物理声クローン &amp; 曲線エディタ、</text>
+<text x="806.0" y="409.0" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.5" fill="#57524B">さらにアリゲーター・象・牛蛙・ヘラジカ・アザラシ。</text>
+<g><rect x="806.0" y="434" width="132" height="22" rx="11.0" fill="#E1F3EE"/><text x="872.0" y="449.0" text-anchor="middle" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.2" font-weight="600" fill="#0E7C66">8 種 · ペットクローン</text></g>
 </svg>

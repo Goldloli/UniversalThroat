@@ -16,6 +16,10 @@
 
 Clone any voice in 5 seconds **right in your browser** (zero Python, zero server, zero recorded samples), sculpt its anatomy like a character creator, speak **EN / ZH / JA &amp; IPA**, sing, beatbox, and morph across ages, emotions, and **8 living species** — **100% offline**.
 
+[**Would you recognize your cat singing a tune it’s never heard?**](https://noizai.github.io/universal-throat/?mode=cat) Try three voices on one melody with a synthetic example or a few local meows. [What the test measures](docs/whose-meow.md)
+
+[**♫ 2026 Office Party · Sing in Mandarin**](https://noizai.github.io/universal-throat/?mode=party) · Tap to sing. Hold the button to bring in the choir, or shuffle to the next joke.
+
 <br />
 
 [![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-No_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
@@ -31,7 +35,7 @@ Clone any voice in 5 seconds **right in your browser** (zero Python, zero server
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/kpi-strip-en-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/kpi-strip-en-light.svg" />
-  <img alt="Universal Throat Key Metrics: UTMOSv2 3.693, Seed-TTS EN 2.09% norm WER, ~700 B Voice Clone, 0 B Audio Alloc, 54.6 MB Offline Bundle" src="docs/assets/kpi-strip-en-light.svg" width="100%" />
+  <img alt="Universal Throat Key Metrics: UTMOSv2 3.693, Seed-TTS EN 2.09% norm WER, ~700 B Voice Clone, 0 B Audio Alloc, 9.96 MB Pure-Physics EN (20 MB total)" src="docs/assets/kpi-strip-en-light.svg" width="100%" />
 </picture>
 
 </div>
@@ -69,7 +73,9 @@ Modern TTS treats voice as a statistical distribution over waveforms or discrete
 > [**Speak & 5s Mic Clone**](https://noizai.github.io/universal-throat/?mode=speak) ·
 > [**Play the Voice**](https://noizai.github.io/universal-throat/?mode=sing) ·
 > [**Pure-FDTD Beatbox**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
-> [**8 Living Species**](https://noizai.github.io/universal-throat/?mode=bestiary)
+> [**8 Living Species & Pet Cloning**](https://noizai.github.io/universal-throat/?mode=bestiary) ·
+> [**Cat Listening Test**](https://noizai.github.io/universal-throat/?mode=cat) ·
+> [**2026 Office Party**](https://noizai.github.io/universal-throat/?mode=party)
 >
 > Start the loop in [Sing](https://noizai.github.io/universal-throat/?mode=sing). Hold **M** on “back” to hum, **O** to round the lips, or **X** to close both airways. Release to hear the vowel return. Replay the gesture with three voices or export a WAV. The [67-byte example](docs/examples/Atlas-Hum.json) stores the gesture and references the built-in score and voice.
 
@@ -146,7 +152,7 @@ Voices can be cloned purely as **87-parameter physical vocal-tract anatomy (~700
 | Property | Measured Value | Enforced By |
 | :--- | :--- | :--- |
 | **WASM Engine Binary** | **SIMD128 Release** (`chimera.wasm`, `RUSTFLAGS="-C target-feature=+simd128"`) | `bun run wasm` |
-| **Offline Pure-Rust Assets** | `prosody-en.chcf.gz` (**44.57 MB**, INT8 `q8`: `CHCF0002` + `ProsodyBrainV6` + `flags & 64` `SemGate` + `CHCV0008` `soup_v3_v4s500` + `EMOF0001-Gold` + `CHCV0004`) + `sem-en.chsm.gz` (**8.14 MB**, `CHSM0001`) + `g2p-en.chgp.gz` (**1.03 MB**) + `cmudict.txt.gz` (**0.87 MB**) = **54.6 MB total EN** (`< 60 MB`) · `cavity-cjk-lora.chcl.gz` (**7.15 MiB**) | Pure-Rust / WebGPU in Web Worker; 0-alloc AudioWorklet |
+| **Offline Pure-Rust Assets** | `prosody-en.chcf.gz` (**9.96 MB**, 100% pure-physics `RouteA_v10 + V7z_fast_ZeroText`, `n_text=0`, `-77.6%` vs `CHCV0008`, zero neural vocoder / zero WebGPU required for EN) + `sem-en.chsm.gz` (**8.14 MB**, `CHSM0001`) + `g2p-en.chgp.gz` (**1.03 MB**) + `cmudict.txt.gz` (**0.87 MB**) = **20.0 MB total EN** · `cavity-cjk-lora.chcl.gz` (**7.15 MiB**) · optional `CHCV0008` studio cavity for ZH/JA | Pure-Rust / WASM SIMD128 in Web Worker (~213 ms streaming latency); 0-alloc AudioWorklet |
 | **Real-Time FDTD CPU Load** *(1 core, 128-sample block)* | **~34–36%** (`os=2`, 96 kHz FDTD) / **~16.8%** (`os=1`) | `cargo run --release --example bench` |
 | **Audio-Thread Heap Allocations** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
 | **Sample-Rate Stability** | **16 kHz – 96 kHz** (zero NaN, even Bluetooth headsets) | `cargo test --test engine the_voice_holds` |

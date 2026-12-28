@@ -16,6 +16,10 @@
 
 **インストール不要・Python 不要・録音サンプルゼロ**：ブラウザを開くだけで **5 秒のオフライン音声クローン**、キャラクタークリエイターのように声道解剖を自在に造形し、英語・中国語・日本語・IPA の発話、5 種類の感情表現、純物理歌唱、ビートボックス、そして鳴禽・猫・狼・象など **8 種類の生き物** へと変身します —— **100% オフライン実行**。
 
+[**初めての曲を歌っても、うちの猫だとわかる？**](https://noizai.github.io/universal-throat/?mode=cat) 合成した鳴き声か手元の録音を使い、同じメロディーを歌う三つの声を聴き比べます。
+
+[**♫ 2026 忘年会ライブ（中国語）**](https://noizai.github.io/universal-throat/?mode=party) · タップで開演。ボタンを長押しすると同僚が合唱に加わります。シャッフルで次の曲へ。
+
 <br />
 
 [![3D Studio を今すぐ試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
@@ -31,7 +35,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/kpi-strip-ja-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/kpi-strip-ja-light.svg" />
-  <img alt="Universal Throat 主要指標：UTMOSv2 3.693、Seed-TTS 英語 2.09% norm WER、約 700 B 音声クローン、オーディオスレッド 0 B 確保、54.6 MB オフライン" src="assets/kpi-strip-ja-light.svg" width="100%" />
+  <img alt="Universal Throat 主要指標：UTMOSv2 3.693、Seed-TTS 英語 2.09% norm WER、約 700 B 音声クローン、オーディオスレッド 0 B 確保、9.96 MB 純物理英語（合計 20 MB）" src="assets/kpi-strip-ja-light.svg" width="100%" />
 </picture>
 
 </div>
@@ -69,7 +73,9 @@
 > [**発話 & 5 秒マイククローン**](https://noizai.github.io/universal-throat/?mode=speak) ·
 > [**声を演奏する**](https://noizai.github.io/universal-throat/?mode=sing) ·
 > [**純物理 FDTD ビートボックス**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
-> [**8 種の生物声道**](https://noizai.github.io/universal-throat/?mode=bestiary)
+> [**8 種の生物 & ペットクローン**](https://noizai.github.io/universal-throat/?mode=bestiary) ·
+> [**猫声ブラインド実験**](https://noizai.github.io/universal-throat/?mode=cat) ·
+> [**2026 忘年会ライブ**](https://noizai.github.io/universal-throat/?mode=party)
 >
 > [Sing](https://noizai.github.io/universal-throat/?mode=sing) でループ再生を始め、「back」のロングトーンで **M** を長押しするとハミングに変わります。**O** で唇をすぼめ、**X** で口と鼻の通り道を閉じます。離すと母音に戻ります。三声で再生し、WAV に書き出せます。[67 バイトの例](examples/Atlas-Hum.json) には動作と内蔵の楽譜・声への参照が入っています。
 
@@ -144,7 +150,7 @@
 | 項目 | 実測値 | 検証手段 |
 | :--- | :--- | :--- |
 | **WASM エンジンバイナリ** | **SIMD128 Release**（`chimera.wasm`、`RUSTFLAGS="-C target-feature=+simd128"`） | `bun run wasm` |
-| **オフライン純 Rust アセット** | `prosody-en.chcf.gz`（**44.57 MB**、INT8 `q8`）+ `sem-en.chsm.gz`（**8.14 MB**）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英語合計 54.6 MB**（`< 60 MB`）· `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | Web Worker 内 Pure Rust / WebGPU；0-alloc AudioWorklet |
+| **オフライン純 Rust アセット** | `prosody-en.chcf.gz`（**9.96 MB**、100% 純物理 `RouteA_v10 + V7z_fast_ZeroText`、`n_text=0`、ボコーダゼロ・WebGPU 不要）+ `sem-en.chsm.gz`（**8.14 MB**）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英語合計 20.0 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | Web Worker 内 Pure Rust / WASM SIMD128（~213 ms 遅延）；0-alloc AudioWorklet |
 | **リアルタイム FDTD CPU 負荷** *（1 コア、128 サンプル）* | **~34–36%**（`os=2`、96 kHz FDTD）/ **~16.8%**（`os=1`） | `cargo run --release --example bench` |
 | **オーディオスレッドのヒープ確保** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
 | **サンプルレート安定性** | **16 kHz – 96 kHz**（NaN ゼロ、Bluetooth ヘッドセット対応） | `cargo test --test engine the_voice_holds` |

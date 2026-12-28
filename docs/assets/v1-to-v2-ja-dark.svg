@@ -44,5 +44,5 @@
 <line x1="616" y1="274" x2="1138" y2="274" stroke="#1E2636" stroke-width="0.8"/>
 <circle cx="620" cy="292" r="2.6" fill="#34D399"/>
 <text x="630" y="296" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.8" font-weight="600" fill="#677287">品質容量</text>
-<text x="734" y="296" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.2" font-weight="600" fill="#F3F5F9">48 kHz スタジオ空気感 · 0 B 確保 · 英語 54.6 MB 完結</text>
+<text x="734" y="296" font-family="'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.2" font-weight="600" fill="#F3F5F9">48 kHz 純物理 · 0 B 確保 · 9.96 MB 英語（合計 20 MB）</text>
 </svg>

@@ -43,7 +43,7 @@
 <text x="580.0" y="373" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.6" font-weight="600" fill="#F3F5F9">Flanagan Lip Radiation + 3D Head Baffle + Trachea/Torso Reflections</text>
 <rect x="312" y="396" width="338" height="46" rx="10" fill="#172038" stroke="#262F40" stroke-width="1"/>
 <text x="324" y="414" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#7C9BFF">SPOKEN 48 kHz</text>
-<text x="324" y="431" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" fill="#9AA4B8">49-tap Kaiser 48↔24k · CHCV0008 · EMOF0001 · CHCL0003</text>
+<text x="324" y="431" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" fill="#9AA4B8">EN: 9.96 MB Pure Physics (V7z) · ZH/JA: CHCV0008 + CHCL0003</text>
 <rect x="660" y="396" width="188" height="46" rx="10" fill="#102922" stroke="#262F40" stroke-width="1"/>
 <text x="672" y="414" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#34D399">SING / BEATBOX / 8 SPECIES</text>
 <text x="672" y="431" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.2" fill="#9AA4B8">100% Pure FDTD (Bypassed)</text>

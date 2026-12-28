@@ -44,5 +44,5 @@
 <line x1="616" y1="274" x2="1138" y2="274" stroke="#1E2636" stroke-width="0.8"/>
 <circle cx="620" cy="292" r="2.6" fill="#34D399"/>
 <text x="630" y="296" font-family="'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="10.8" font-weight="600" fill="#677287">Footprint</text>
-<text x="734" y="296" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="600" fill="#F3F5F9">48 kHz studio air · 0 B audio alloc · 54.6 MB total EN</text>
+<text x="734" y="296" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="600" fill="#F3F5F9">48 kHz pure physics · 0 B alloc · 9.96 MB EN (20 MB total)</text>
 </svg>

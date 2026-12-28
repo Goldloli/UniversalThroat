@@ -16,6 +16,10 @@
 
 **零安装、零 Python、零录音采样**：打开网页即可 **5 秒离线克隆声音**、像捏脸一样重塑声道解剖，实时说中 / 英 / 日文与 IPA、带情绪演绎、纯物理唱歌、Beatbox，甚至化身为鸣禽、海豹、狼与大象等 **8 种生灵** —— **100% 离线运行**。
 
+[**如果它唱了一首从没唱过的歌，你还能听出是自家猫吗？**](https://noizai.github.io/universal-throat/?mode=cat) 听一声喵，再从三段歌声里选。可用合成示例，也可选自家录音。[实验说明](whose-meow.md)
+
+[**♫ 2026 牛马年会**](https://noizai.github.io/universal-throat/?mode=party) · 点一下开唱，按住叫上全公司。听完换一首，一共五个年末段子。
+
 <br />
 
 [![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
@@ -31,7 +35,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/kpi-strip-zh-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/kpi-strip-zh-light.svg" />
-  <img alt="Universal Throat 核心指标：UTMOSv2 3.693、Seed-TTS 英文 2.09% norm WER、~700 B 声道克隆、0 B 音频线程分配、54.6 MB 离线体量" src="assets/kpi-strip-zh-light.svg" width="100%" />
+  <img alt="Universal Throat 核心指标：UTMOSv2 3.693、Seed-TTS 英文 2.09% norm WER、~700 B 声道克隆、0 B 音频线程分配、9.96 MB 纯物理英文默认包（总计 20 MB）" src="assets/kpi-strip-zh-light.svg" width="100%" />
 </picture>
 
 </div>
@@ -69,7 +73,9 @@
 > [**说话与 5 秒麦克风克隆**](https://noizai.github.io/universal-throat/?mode=speak) ·
 > [**演奏人声**](https://noizai.github.io/universal-throat/?mode=sing) ·
 > [**纯物理 FDTD 口技**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
-> [**8 种生灵声道**](https://noizai.github.io/universal-throat/?mode=bestiary)
+> [**8 种生灵与宠物克隆**](https://noizai.github.io/universal-throat/?mode=bestiary) ·
+> [**猫声盲听实验**](https://noizai.github.io/universal-throat/?mode=cat) ·
+> [**2026 牛马年会**](https://noizai.github.io/universal-throat/?mode=party)
 >
 > 打开[唱歌模式](https://noizai.github.io/universal-throat/?mode=sing)，点击循环播放。在 “back” 的长音上按住 **M** 闭唇哼唱，按 **O** 拢唇，按 **X** 同时关闭口鼻通路。松手后元音会回来。可以用三个声部重演，也能导出 WAV。[67 字节示例](examples/Atlas-Hum.json)记录了动作，乐谱和声线由引擎提供。
 
@@ -146,7 +152,7 @@
 | 属性 | 实测值 | 保障机制 |
 | :--- | :--- | :--- |
 | **WASM 引擎二进制** | **SIMD128 Release**（`chimera.wasm`，`RUSTFLAGS="-C target-feature=+simd128"`） | `bun run wasm` |
-| **离线纯 Rust 资产** | `prosody-en.chcf.gz`（**44.57 MB**，INT8 `q8`：`CHCF0002` + `ProsodyBrainV6` + `flags & 64` `SemGate` + `CHCV0008` `soup_v3_v4s500` + `EMOF0001-Gold` + `CHCV0004`）+ `sem-en.chsm.gz`（**8.14 MB**，`CHSM0001`）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英文总计 54.6 MB**（`< 60 MB`）· `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | 纯 Rust / WebGPU 运行于 Web Worker；0 分配 AudioWorklet |
+| **离线纯 Rust 资产** | `prosody-en.chcf.gz`（**9.96 MB**，100% 纯物理 `RouteA_v10 + V7z_fast_ZeroText`，`n_text=0`，较 `CHCV0008` 体积缩减 `-77.6%`，零神经声码器、英文无需 WebGPU）+ `sem-en.chsm.gz`（**8.14 MB**，`CHSM0001`）+ `g2p-en.chgp.gz`（**1.03 MB**）+ `cmudict.txt.gz`（**0.87 MB**）= **英文总计 20.0 MB** · `cavity-cjk-lora.chcl.gz`（**7.15 MiB**） | 纯 Rust / WASM SIMD128 运行于 Web Worker（~213 ms 流式延迟）；0 分配 AudioWorklet |
 | **实时 FDTD CPU 负载** *（单核，128 采样块）* | **~34–36%**（`os=2`，96 kHz FDTD）/ **~16.8%**（`os=1`） | `cargo run --release --example bench` |
 | **音频线程堆内存分配** | **0 bytes** | `cargo test --test core_alloc` & `realtime` |
 | **采样率稳定性** | **16 kHz – 96 kHz**（零 NaN，兼容蓝牙耳机） | `cargo test --test engine the_voice_holds` |
