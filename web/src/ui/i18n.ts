@@ -283,6 +283,7 @@ export interface StudioStrings {
   modeBeatboxShort: string;
   modeSpeciesShort: string;
   quickTryLabel: string;
+  quickTrySpecies: string;
   quickTryMicClone: string;
   quickTryAgeMorph: string;
   quickTryXray: string;
@@ -523,6 +524,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modeBeatboxShort: "口技",
     modeSpeciesShort: "8 种生灵",
     quickTryLabel: "10 秒上手玩法",
+    quickTrySpecies: "8 种动物 & 宠物克隆",
     quickTryMicClone: "5 秒克隆我的声音",
     quickTryAgeMorph: "6↔30 岁声道变声",
     quickTryXray: "透视 13 层器官",
@@ -761,6 +763,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modeBeatboxShort: "Beatbox",
     modeSpeciesShort: "8 Species",
     quickTryLabel: "Try in 1 Click",
+    quickTrySpecies: "8 Species & Pet Clone",
     quickTryMicClone: "Clone My Voice (5s)",
     quickTryAgeMorph: "Age 6↔30 Morph",
     quickTryXray: "13-Part X-Ray",
@@ -999,6 +1002,7 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modeBeatboxShort: "口技",
     modeSpeciesShort: "8 種の生物",
     quickTryLabel: "ワンクリック体験",
+    quickTrySpecies: "8 種の動物 & ペットクローン",
     quickTryMicClone: "5 秒で自分の声をクローン",
     quickTryAgeMorph: "6↔30 歳 声道変形",
     quickTryXray: "13 部位 X 線表示",

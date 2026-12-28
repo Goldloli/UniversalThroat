@@ -1074,11 +1074,10 @@ export function SpeakStudio() {
     }
   };
 
-  const onQuickTryAgeMorph = () => {
-    const nextAge = ageYears <= 12 ? 30 : 7;
-    const nextChild = Math.round(((AGE_MAX - nextAge) / (AGE_MAX - AGE_MIN)) * 100) / 100;
-    setBody({ female: body.female, child: nextChild });
-    void speakTextNow();
+  const onQuickTrySpecies = () => {
+    setMode("bestiary");
+    const firstCall = activeCreature?.calls[0];
+    if (firstCall) playCall(firstCall.id);
   };
 
   const onQuickTryXray = () => {
@@ -1120,6 +1119,15 @@ export function SpeakStudio() {
           <button
             type="button"
             role="tab"
+            aria-selected={isBestiary}
+            className={`st-mode-tab${isBestiary ? " on" : ""}`}
+            onClick={() => setMode("bestiary")}
+          >
+            {t.modeSpeciesShort}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={mode === "speak"}
             className={`st-mode-tab${mode === "speak" ? " on" : ""}`}
             onClick={() => setMode("speak")}
@@ -1134,15 +1142,6 @@ export function SpeakStudio() {
             onClick={() => setMode("beatbox")}
           >
             {t.modeBeatboxShort}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isBestiary}
-            className={`st-mode-tab${isBestiary ? " on" : ""}`}
-            onClick={() => setMode("bestiary")}
-          >
-            {t.modeSpeciesShort}
           </button>
         </nav>
 
@@ -1446,11 +1445,10 @@ export function SpeakStudio() {
         <aside className="st-workspace">
           {isBestiary && activeCreature ? (
             <>
-              <section className="st-card st-composer st-creature-composer" aria-label={activeCreature.name}>
-                <div className="st-creature-head">
-                  <div className="st-creature-title-group">
-                    <h2 className="st-creature-name">{activeCreature.name}</h2>
-                    <span className="st-creature-latin">{activeCreature.latin}</span>
+              <section className="st-card st-voices" aria-label={t.creatureSpeciesTitle}>
+                <div className="st-section-head">
+                  <div className="st-section-title-group">
+                    <h2 className="st-section-title">{t.creatureSpeciesTitle}</h2>
                   </div>
                   <button
                     type="button"
@@ -1462,6 +1460,38 @@ export function SpeakStudio() {
                   >
                     <CreatureSwitchIcon />
                   </button>
+                </div>
+                <div className="st-creature-grid">
+                  {orderedCreatures(CREATURES).map((c) => {
+                    const active = c.id === creature;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`st-creature-card${active ? " active" : ""}`}
+                        onClick={() => {
+                          setCreature(c.id);
+                          const firstCall = c.calls[0];
+                          if (firstCall) playCall(firstCall.id);
+                        }}
+                        aria-pressed={active}
+                        title={c.blurb}
+                      >
+                        <span className="st-creature-emoji" aria-hidden="true">{c.visual.emoji}</span>
+                        <span className="st-creature-card-name">{c.name}</span>
+                        <span className="st-creature-card-latin">{c.latin}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="st-card st-composer st-creature-composer" aria-label={activeCreature.name}>
+                <div className="st-creature-head">
+                  <div className="st-creature-title-group">
+                    <h2 className="st-creature-name">{activeCreature.name}</h2>
+                    <span className="st-creature-latin">{activeCreature.latin}</span>
+                  </div>
                 </div>
                 {activeCreature.blurb && <p className="st-creature-blurb">{activeCreature.blurb}</p>}
                 <div className="st-creature-calls">
@@ -1495,37 +1525,6 @@ export function SpeakStudio() {
               </section>
 
               <CreatureCloneStudio />
-
-              <section className="st-card st-voices" aria-label={t.creatureSpeciesTitle}>
-                <div className="st-section-head">
-                  <div className="st-section-title-group">
-                    <h2 className="st-section-title">{t.creatureSpeciesTitle}</h2>
-                  </div>
-                </div>
-                <div className="st-creature-grid">
-                  {orderedCreatures(CREATURES).map((c) => {
-                    const active = c.id === creature;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={`st-creature-card${active ? " active" : ""}`}
-                        onClick={() => {
-                          setCreature(c.id);
-                          const firstCall = c.calls[0];
-                          if (firstCall) playCall(firstCall.id);
-                        }}
-                        aria-pressed={active}
-                        title={c.blurb}
-                      >
-                        <span className="st-creature-emoji" aria-hidden="true">{c.visual.emoji}</span>
-                        <span className="st-creature-card-name">{c.name}</span>
-                        <span className="st-creature-card-latin">{c.latin}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
 
               <section className="st-card st-creature-params-card" aria-label={t.creatureControlsTitle}>
                 <div className="st-section-head">
@@ -1720,19 +1719,19 @@ export function SpeakStudio() {
             <div className="st-quicktry-row">
               <button
                 type="button"
-                className={`st-quicktry-btn accent${micRecState === "recording" ? " on" : ""}`}
+                className="st-quicktry-btn accent"
+                onClick={onQuickTrySpecies}
+              >
+                <span aria-hidden="true">🐾</span>
+                <span>{t.quickTrySpecies}</span>
+              </button>
+              <button
+                type="button"
+                className={`st-quicktry-btn${micRecState === "recording" ? " on" : ""}`}
                 onClick={onQuickTryMicClone}
               >
                 <span aria-hidden="true">🎙</span>
                 <span>{t.quickTryMicClone}</span>
-              </button>
-              <button
-                type="button"
-                className="st-quicktry-btn"
-                onClick={onQuickTryAgeMorph}
-              >
-                <span aria-hidden="true">⏳</span>
-                <span>{t.quickTryAgeMorph}</span>
               </button>
               <button
                 type="button"
