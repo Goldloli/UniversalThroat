@@ -1,3 +1,4 @@
+import { yearEnd } from "./year-end/plugin.ts";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -135,7 +136,7 @@ export default defineConfig({
   define: {
     __UT_DATA_VERSIONS__: JSON.stringify(computeDataVersions()),
   },
-  plugins: [react(), htmlRoutingPlugin()],
+  plugins: [react(), htmlRoutingPlugin(), yearEnd()],
   worker: { format: "es" },
   build: {
     target: "es2022",

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Universal Throat — Vocal Physics Engine: first-principles speech and voice synthesis simulated from airway and vocal-fold physics." />
     <meta name="theme-color" content="#000000" />
     <title>Universal Throat — Vocal Physics Engine</title>
@@ -22,7 +22,8 @@
     </style>
   </head>
   <body>
-    <div id="root">
+    <div id="root"></div>
+    <template id="studio-loading">
       <div class="boot-splash" role="status" aria-live="polite">
         <div class="boot-card">
           <div class="boot-head">
@@ -33,7 +34,7 @@
           <p class="boot-stage" id="boot-stage">Starting vocal physics engine…</p>
         </div>
       </div>
-    </div>
+    </template>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
