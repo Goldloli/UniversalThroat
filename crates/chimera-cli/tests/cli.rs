@@ -726,11 +726,21 @@ fn render_daemon_flushes_cavity_latency_at_48k() {
             "daemon CHCV0008 render must apply non-causal cavity (max_diff={max_diff})"
         );
     } else {
-        // Streaming CHCV0002..CHCV0007 lookahead at 48 kHz adds > 15,000 samples (~312+ ms)
-        // that must be flushed by `render daemon` just like `render text`, never truncating final words.
-        assert!(
-            n_with >= n_no + 15_000,
-            "daemon must flush streaming cavity latency: with_cav={n_with}, no_cav={n_no}"
+        // Streaming cavity (`CHCR0001` / `CHCV0002`..`CHCV0007`) lookahead at 48 kHz must be
+        // flushed in full by `render daemon` just like `render text`, never truncating final words.
+        let mut probe = chimera::voice::human_voice::HumanVoice::new(
+            48_000.0,
+            chimera::anatomy::human::BODY_MALE,
+            2,
+        );
+        probe.set_spoken_english(true);
+        probe.set_cavity_weights(model.cavity());
+        let expected_lat = probe.cavity_latency_samples();
+        assert!(expected_lat > 0, "streaming cavity must report positive latency");
+        assert_eq!(
+            n_with,
+            n_no + expected_lat,
+            "daemon must flush exact streaming cavity latency ({expected_lat}): with_cav={n_with}, no_cav={n_no}"
         );
     }
 }

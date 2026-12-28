@@ -794,26 +794,40 @@ async function runPhraseNoncausalAsync(job: ActiveJob): Promise<void> {
           job.renderCpuMs += performance.now() - tc0;
           if (applied) {
             // Re-acquire view because WASM memory may have grown inside inference.
-            let phrasePcm: Float32Array = new Float32Array(mem(), p, totalLen).slice();
-            if (job.voiceClonePack) {
-              try {
-                const { gpu, cpu } = await ensureVoiceCloneEngine(job.voiceCloneModelUrl);
-                if (isStale()) return;
-                if (gpu) {
-                  phrasePcm = await gpu.applyWav48(phrasePcm, job.voiceClonePack);
-                } else if (cpu) {
-                  phrasePcm = cpu.applyWav48(phrasePcm, job.voiceClonePack);
-                }
-                if (isStale()) return;
-              } catch (err) {
-                console.warn("voice-clone WebGPU/CPU apply failed, falling back to carrier:", err);
-              }
-            }
+            const phrasePcm: Float32Array = new Float32Array(mem(), p, totalLen).slice();
             job.phraseChunks = splitIntoChunks(phrasePcm);
           }
         } finally {
           if (x) x.chimera_free(p, bytes);
         }
+      }
+    }
+
+    if (isStale()) return;
+    if (job.voiceClonePack && job.phraseChunks.length > 0) {
+      const totalLen = job.phraseChunks.reduce((s, c) => s + c.length, 0);
+      if (totalLen > 0) {
+        let phrasePcm: Float32Array = new Float32Array(totalLen);
+        let off = 0;
+        for (const c of job.phraseChunks) {
+          phrasePcm.set(c, off);
+          off += c.length;
+        }
+        const tc0 = performance.now();
+        try {
+          const { gpu, cpu } = await ensureVoiceCloneEngine(job.voiceCloneModelUrl);
+          if (isStale()) return;
+          if (gpu) {
+            phrasePcm = await gpu.applyWav48(phrasePcm, job.voiceClonePack);
+          } else if (cpu) {
+            phrasePcm = cpu.applyWav48(phrasePcm, job.voiceClonePack);
+          }
+          if (isStale()) return;
+          job.phraseChunks = splitIntoChunks(phrasePcm);
+        } catch (err) {
+          console.warn("voice-clone WebGPU/CPU apply failed, falling back to carrier:", err);
+        }
+        job.renderCpuMs += performance.now() - tc0;
       }
     }
 

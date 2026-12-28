@@ -124,10 +124,13 @@ describe("chimera-wasm speak worker exports", () => {
       const raw = gunzipSync(readFileSync(CHCF_GZ));
       const idx8 = raw.indexOf(Buffer.from("CHCV0008"));
       const idx7 = raw.indexOf(Buffer.from("CHCV0007"));
+      const idx4 = raw.indexOf(Buffer.from("CHCV0004"));
+      const idxR = raw.indexOf(Buffer.from("CHCR0001"));
       const isV8 = idx8 > 0;
-      const idx = isV8 ? idx8 : idx7;
-      expect(idx).toBeGreaterThan(0);
-      const cav = raw.subarray(idx);
+      const idx = isV8 ? idx8 : idx7 > 0 ? idx7 : idx4 > 0 ? idx4 : idxR;
+      expect(idx).toBeGreaterThan(3);
+      const cavLen = raw.readUInt32LE(idx - 4);
+      const cav = raw.subarray(idx, idx + cavLen);
       const pCav = x.chimera_alloc(cav.length);
       new Uint8Array(mem(), pCav, cav.length).set(cav);
       expect(x.engine_set_cavity_weights(h, pCav, cav.length)).toBe(1);
@@ -138,7 +141,7 @@ describe("chimera-wasm speak worker exports", () => {
         expect(lat).toBe(0);
         expect(x.engine_has_noncausal_cavity(h)).toBe(1);
       } else {
-        expect(lat).toBeGreaterThan(15_000);
+        expect(lat).toBeGreaterThan(1_000);
         expect(lat).toBeLessThan(24_000);
         expect(x.engine_has_noncausal_cavity(h)).toBe(0);
       }
