@@ -978,6 +978,12 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     expect(studioSrc).toContain("st-model-seg");
     expect(studioCss).toContain(".st-model-row");
     expect(studioCss).toContain(".st-model-seg");
+
+    // V7 pure-physics telemetry must preserve the active BodyMix (`job.body`) so `sameBody()`
+    // never drops 3D throat animation frames on blended presets like default `fa` ({0.959, 0.041}).
+    const workerSrc = readFileSync(new URL("../src/worker/speakWorker.ts", import.meta.url), "utf8");
+    expect(workerSrc).toContain("const teleBody: BodyMix = job.body;");
+    expect(workerSrc).not.toContain("const teleBody: BodyMix = { female: v7r.isFemale ? 1 : 0, child: 0 };");
   });
 
   test("Bestiary renders in-place 3D creature stage inside SpeakStudio", async () => {

@@ -1080,11 +1080,14 @@ function startSpeak(req: SpeakRequestPayload): void {
     typeof x.engine_render_v7_phrase === "function";
 
   const latencySamples = useV7 ? 0 : cavityLatency();
+  // V7 constructs a fresh HumanVoice at clock=0 with gestures shifted by `lead`, so its
+  // telemetry clock and planned word/segment highlights always align to `lead` (not h.engine.clock).
+  const effectivePlanOffset = useV7 ? lead : planOffset;
   const mode: "stream" | "phrase" =
     useV7 || req.voiceClonePack || req.renderMode === "phrase" || (req.renderMode !== "stream" && hasNoncausalCavity())
       ? "phrase"
       : "stream";
-  const totalSamples = Math.max(1, Math.round(workerRate * (planOffset + req.end + tail)));
+  const totalSamples = Math.max(1, Math.round(workerRate * (effectivePlanOffset + req.end + tail)));
   const rawTotal = totalSamples + latencySamples;
   const body = bodyNow();
   const isFemale = (req.state.body.female ?? 0) >= 0.5 || (req.state.v7PlanF0 ?? req.state.source.f0 ?? 110) > 145;
@@ -1093,7 +1096,7 @@ function startSpeak(req: SpeakRequestPayload): void {
     streamId: req.streamId,
     planId: req.planId,
     renderMode: mode,
-    planOffset,
+    planOffset: effectivePlanOffset,
     planEnd: req.end,
     latencySamples,
     latencyToSkip: latencySamples,
@@ -1156,7 +1159,7 @@ function startSpeak(req: SpeakRequestPayload): void {
     streamId: req.streamId,
     planId: req.planId,
     sampleRate: workerRate,
-    planOffset,
+    planOffset: effectivePlanOffset,
     planEnd: req.end,
     segments: req.segments,
     totalSamples,
@@ -1310,7 +1313,9 @@ function tick(): void {
             const teleCount = ex.engine_v7_tele_count(h) >>> 0;
             const nPh = ex.engine_v7_tele_n_ph(h) >>> 0;
             const nOr = ex.engine_v7_tele_n_or(h) >>> 0;
-            const teleBody: BodyMix = { female: v7r.isFemale ? 1 : 0, child: 0 };
+            // Tag V7 telemetry with the caller's exact BodyMix (`job.body`) so `sameBody(latest.body, st.body)`
+            // matches presets with fractional blends (e.g. default `fa` = {0.959, 0.041}, `fc`, `mh`, age morph).
+            const teleBody: BodyMix = job.body;
             for (let i = 0; i < teleCount; i++) {
               const sIdx = ex.engine_v7_tele_sample(h, i) >>> 0;
               const bPtr = ex.engine_v7_tele_block_ptr(h, i);
