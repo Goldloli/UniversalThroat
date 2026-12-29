@@ -1,0 +1,34 @@
+name: "💬 Question / Getting Started"
+description: "Ask a question about using Universal Throat v2, running locally, or making your first contribution."
+title: "[Question]: "
+labels: ["question", "v2"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Welcome! Before posting, check these quick links:
+        - **Zero-install Live Studio:** [babysor.github.io/UniversalThroat](https://babysor.github.io/UniversalThroat/)
+        - **Start Here & Roadmap:** [#1045](https://github.com/babysor/UniversalThroat/issues/1045)
+        - **Legacy 2021 PyTorch v1:** archived read-only on branch [`v1-legacy`](https://github.com/babysor/UniversalThroat/tree/v1-legacy)
+
+  - type: dropdown
+    id: topic
+    attributes:
+      label: "Topic"
+      options:
+        - "Using the Live Browser Studio (Speak / Sing / Beatbox / Species)"
+        - "Installing or running the Prebuilt CLI / REST API"
+        - "ComfyUI / SillyTavern / Open WebUI Integration"
+        - "Voice Cloning (.voice.json) or 67-Byte Gestures"
+        - "First Contribution / Dev Environment Setup"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: "Your Question"
+      placeholder: "Describe what you're trying to do and where you got stuck. English, 中文, and 日本語 are all welcome!"
+    validations:
+      required: true

@@ -13,12 +13,14 @@ body:
     attributes:
       label: "Runtime Surface"
       options:
-        - "Live 3D Studio (Browser WebGPU / WASM)"
+        - "Live 3D Studio (Browser WASM / WebGPU)"
         - "Play the Voice (?mode=sing)"
         - "Browser Voice Cloning (5s WebGPU)"
+        - "Prebuilt CLI Binary (v2.0.1)"
         - "Local Web Dev (cd web && bun run dev)"
-        - "Native Rust CLI (chimera-cli)"
+        - "Native Rust CLI (cargo / chimera-cli)"
         - "FastAPI REST Server (tools/api-server)"
+        - "ComfyUI Custom Nodes"
         - "DAW Plugin (CLAP / VST3 / AU)"
     validations:
       required: true
@@ -32,7 +34,7 @@ body:
         - "Speech (EN / ZH / JA / IPA)"
         - "Voice Cloning (.voice.json / WebGPU)"
         - "Pure-FDTD Beatbox"
-        - "8 Living Species (Cross-Species)"
+        - "Living Species & Pet Breeds (Dog / Cat / Songbird / etc.)"
         - "3D CT Anatomy & Telemetry UI"
         - "Audio Engine / Sample Rate / Latency"
     validations:
