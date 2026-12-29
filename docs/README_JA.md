@@ -282,8 +282,8 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
 # オフライン並列で複数キャラクターのゲーム NPC 台詞 + 生物 WAV パックを生成
 python3 examples/batch_npc_voices.py
 
-# Claude Code / Cursor / Codex 用オフライン音声 Skill として追加
-npx skills add babysor/UniversalThroat
+# Claude Code / Cursor / Codex 用オフライン音声 Skill として追加（クローン済みなら `npx skills add .` で即時導入；リモート直導入は ~204 MB のオフラインモデルを含むため約 60–90 秒かかります）
+npx skills add .   # または: npx skills add babysor/UniversalThroat
 
 # クロスプラットフォーム DAW 音源プラグインをビルド（CLAP / VST3 / AU）
 cargo build --profile plugin -p chimera-plugin

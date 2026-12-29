@@ -78,6 +78,8 @@ OPENAI_VOICE_ALIASES: dict[str, str] = {
     "ash": "mh",
     "sage": "fi",
     "coral": "female",
+    "zh_female": "zh_qinghe",
+    "zh_male": "zh_chenye",
     "default": "fa",
 }
 
@@ -107,8 +109,12 @@ MIME_BY_FORMAT = {
     "wav_float": "audio/wav",
     "mp3": "audio/mpeg",
     "ogg": "audio/ogg",
+    "opus": "audio/opus",
+    "aac": "audio/aac",
     "flac": "audio/flac",
 }
+
+STUDIO_PRESETS: dict[str, dict[str, Any]] = {}
 
 
 def load_studio_presets_from_ts(ts_path: Path) -> dict[str, dict[str, Any]]:
@@ -219,13 +225,17 @@ def transcode_wav(wav_path: Path, fmt: str) -> bytes:
     codec_args = {
         "mp3": ["-c:a", "libmp3lame", "-q:a", "2"],
         "ogg": ["-c:a", "libopus", "-b:a", "96k"],
+        "opus": ["-c:a", "libopus", "-b:a", "96k"],
+        "aac": ["-c:a", "aac", "-b:a", "128k"],
         "flac": ["-c:a", "flac"],
     }
     if fmt not in codec_args:
         raise HTTPException(status_code=400, detail=f"Unsupported response_format: {fmt}")
-    out_path = wav_path.with_suffix(f".{fmt}")
+    ext = "adts" if fmt == "aac" else ("ogg" if fmt == "opus" else fmt)
+    out_path = wav_path.with_suffix(f".{ext}")
+    fmt_args = ["-f", "adts"] if fmt == "aac" else []
     proc = subprocess.run(
-        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(wav_path), *codec_args[fmt], str(out_path)],
+        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(wav_path), *codec_args[fmt], *fmt_args, str(out_path)],
         capture_output=True,
         text=True,
         timeout=30,
@@ -661,9 +671,9 @@ class SpeechRequest(BaseModel):
     )
     speed: float = Field(default=1.0, ge=0.5, le=1.8, description="Speaking rate multiplier (0.5 – 1.8).")
     f0_hz: float | None = Field(default=None, ge=50.0, le=500.0, description="Optional baseline pitch override in Hz.")
-    response_format: Literal["wav", "wav_float", "mp3", "ogg", "flac"] = Field(
+    response_format: Literal["wav", "wav_float", "mp3", "ogg", "opus", "aac", "flac"] = Field(
         default="wav",
-        description="Output audio format (default 48 kHz PCM16 WAV).",
+        description="Output audio format (default 48 kHz PCM16 WAV; OpenAI-compatible mp3/opus/aac/flac supported via ffmpeg).",
     )
     profile: dict[str, Any] | None = Field(
         default=None,
@@ -767,6 +777,8 @@ def create_app(
 
     voice_store.mkdir(parents=True, exist_ok=True)
     studio_presets = load_studio_presets_from_ts(REPO / "web/src/ui/voicePresets.ts")
+    STUDIO_PRESETS.clear()
+    STUDIO_PRESETS.update(studio_presets)
     custom_voices: dict[str, dict[str, Any]] = {}
     voices_lock = threading.Lock()
 

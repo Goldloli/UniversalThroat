@@ -37,7 +37,8 @@ cd UniversalThroat
 python3 examples/batch_npc_voices.py
 
 # 4. 为 Claude Code / Cursor / Codex / AI Agent 安装离线语音 Skill
-npx skills add babysor/UniversalThroat
+# （若已执行上方 --depth 1 克隆，目录内运行 `npx skills add .` 秒装；远程直接安装因含 ~204 MB 离线模型需约 60–90 秒）
+npx skills add .   # 或远程直接装: npx skills add babysor/UniversalThroat
 ```
 
 👉 **查看完整功能、基准评测与架构说明：[docs/README_ZH.md](docs/README_ZH.md)** · **English: [README.md](README.md)** · **日本語: [docs/README_JA.md](docs/README_JA.md)**

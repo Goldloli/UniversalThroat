@@ -295,7 +295,8 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
 python3 examples/batch_npc_voices.py
 
 # Install as an offline voice skill for Claude Code / Cursor / Codex / AI Agents
-npx skills add babysor/UniversalThroat
+# (If already cloned above, run `npx skills add .` instantly; remote `npx skills add` downloads ~204 MB of offline models and takes ~60–90s)
+npx skills add .   # or: npx skills add babysor/UniversalThroat
 
 # Cross-platform DAW instrument plugin (unwinding profile required by audio hosts)
 cargo build --profile plugin -p chimera-plugin

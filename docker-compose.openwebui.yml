@@ -29,6 +29,7 @@ services:
       - AUDIO_TTS_OPENAI_API_KEY=local
       - AUDIO_TTS_MODEL=universal-throat
       - AUDIO_TTS_VOICE=nova
+      - 'AUDIO_TTS_OPENAI_PARAMS={"response_format":"mp3"}'
     volumes:
       - open-webui-data:/app/backend/data
     restart: unless-stopped

@@ -268,7 +268,7 @@ docker compose -f docker-compose.openwebui.yml up --build
 # 中文 TTS（自动启用 CHCL0003 CJK LoRA）
 curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   -H "Content-Type: application/json" \
-  -d '{"input":"每一个声音，都来自空气与几何。","voice":"zh_female","emotion":"happy","emotion_intensity":1.0}' \
+  -d '{"input":"每一个声音，都来自空气与几何。","voice":"zh_qinghe","emotion":"happy","emotion_intensity":1.0}' \
   --output speech_zh.wav
 
 # 英文 TTS
@@ -283,8 +283,8 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
 # 离线并行批量生成多角色游戏 NPC 台词 + 生物音效 WAV
 python3 examples/batch_npc_voices.py
 
-# 一键安装为 Claude Code / Cursor / Codex 离线语音 Skill
-npx skills add babysor/UniversalThroat
+# 一键安装为 Claude Code / Cursor / Codex 离线语音 Skill（若已克隆直接目录内运行 `npx skills add .` 秒装；远程拉取含 ~204 MB 离线模型需约 60–90 秒）
+npx skills add .   # 或: npx skills add babysor/UniversalThroat
 
 # 构建跨平台 DAW 乐器插件（CLAP / VST3 / AU）
 cargo build --profile plugin -p chimera-plugin

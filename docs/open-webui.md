@@ -40,6 +40,7 @@ In Open WebUI, open **Admin Panel → Settings → Audio → Text-to-Speech**:
 | **API Key** | `local` *(any non-empty string)* |
 | **TTS Model** | `universal-throat` |
 | **TTS Voice** | `nova` *(or any voice ID below)* |
+| **Additional Params** *(recommended for Safari/iOS)* | `{"response_format":"mp3"}` *(matches Open WebUI's `.mp3` audio cache)* |
 
 Click **Save**, then click the speaker icon under any LLM response to hear it synthesized locally in real time.
 
@@ -56,8 +57,8 @@ Universal Throat maps standard OpenAI voice names automatically, plus exposes na
 | `onyx` | `ml` | Warm baritone male (EN) |
 | `fable` | `mf` | Studio male (EN) |
 | `alloy` / `echo` | `female` / `male` | Base physical vocal tracts |
-| — | `zh_female` / `zh_male` | Mandarin (`CHCL0003` CJK LoRA) |
-| — | `ja_haruka` | Japanese (`CHCL0003` CJK LoRA) |
+| — | `zh_qinghe` / `zh_chenye` | Mandarin (`CHCL0003` CJK LoRA; `zh_female`/`zh_male` aliases supported) |
+| — | `ja_haruka` / `ja_kenji` | Japanese (`CHCL0003` CJK LoRA) |
 
 List all available voices (including any custom clones):
 ```bash
