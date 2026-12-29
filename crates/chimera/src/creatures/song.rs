@@ -477,17 +477,19 @@ pub fn plan_creature_song_styled(def: &CreatureDef, notes: &[CreatureNote], opts
                 // on downbeats & held notes so neither envelope monotony nor pitch blur occurs).
                 let small_u = clamp((f - 460.0) / 260.0, 0.0, 1.0);
                 let phrase_w = if phrase_start || long_note || is_last { 1.0 } else if prev_same { -0.65 } else { 0.0 };
-                let dur_lo = (0.165 - 0.030 * small_u) * (1.0 + 0.06 * phrase_w);
+                let dur_lo = (0.172 - 0.025 * small_u) * (1.0 + 0.06 * phrase_w);
                 let dur_hi = (if long_note || is_last {
-                    0.320 - 0.065 * small_u
+                    0.310 - 0.055 * small_u
                 } else {
-                    0.238 - 0.048 * small_u
+                    0.245 - 0.042 * small_u
                 }) * (1.0 + 0.06 * phrase_w);
                 let b_dur = clamp(active, dur_lo, dur_hi);
                 let atk_var = [0.022, 0.018, 0.025, 0.020][note_idx % 4];
                 let t_att = t + js_min(atk_var - 0.004 * small_u, b_dur * 0.15);
                 let t_pk = t + b_dur * (0.33 + 0.03 * ((note_idx % 2) as f64));
-                let t_hold = t + b_dur * (0.77 - 0.05 * small_u);
+                // Smooth single-breath release on long/final barks (eliminating doubled final release!)
+                let hold_frac = if is_last || long_note { 0.65 - 0.03 * small_u } else { 0.76 - 0.04 * small_u };
+                let t_hold = t + b_dur * hold_frac;
                 let t_off = t + b_dur;
                 let f_on = clamp(f * (0.94 + 0.02 * small_u), p_def.min, p_def.max);
                 let f_off = clamp(f * if is_last || long_note { 0.925 + 0.02 * small_u } else { 0.96 + 0.015 * small_u }, p_def.min, p_def.max);
@@ -674,12 +676,13 @@ pub fn plan_creature_song_styled(def: &CreatureDef, notes: &[CreatureNote], opts
                     ("gape", gape_s * 0.82),
                     ("pressure", p_sustain * 0.84),
                 ]).curve(Curve::Exp));
+                // Clean gate=0.0 cutoff eliminates residual breath_leak trailing buzz between chirps!
                 keys.push(CallKey::new(t_end_b, &[
-                    ("gate", 0.06),
+                    ("gate", 0.0),
                     ("pitch", clamp(f * if is_last || long_note { 0.955 } else if prev_same { 1.022 } else { 0.978 }, p_def.min, p_def.max)),
                     ("drive", 0.10),
-                    ("gape", 0.20),
-                    ("pressure", 0.48),
+                    ("gape", 0.22),
+                    ("pressure", 0.56),
                 ]).curve(Curve::Exp));
             }
             "elephant" => {

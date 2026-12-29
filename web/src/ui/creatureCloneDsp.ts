@@ -80,9 +80,9 @@ const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
     f0Min: 170,
     f0Max: 1850,
     nominalPitch: 648,
-    nominalCentroid: 2554,
+    nominalCentroid: 1858,
     nominalRough: 0.28,
-    nominalLtas: [-16.93, 0.18, 10.95, 15.21, 1.98, -11.40],
+    nominalLtas: [-20.80, 11.70, 16.27, 12.91, -5.64, -14.44],
     primaryParam: "mouth",
     secondaryParam: "vowel",
     pressureLo: 5.5,
@@ -791,11 +791,26 @@ export function extractAnimalClone(
   const effNominalCent = isCanineBark ? 1050 : ref.nominalCentroid;
 
   // Orthogonal decomposition: extract smooth 1.8 kHz high-shelf tilt first, then bounded 6-band residual EQ.
-  // For songbirds (f0 >= 900 Hz), ignore sub-580 Hz ambient wind/room floor in bands 0-1 so outdoor noise
-  // never biases body size or triggers a phantom bass boost.
-  const rawDiff = ltasDb.map((v, bi) => (speciesId === "songbird" && bi < 2 ? 0 : v - effNominalLtas[bi]));
-  const hiMean = (rawDiff[3] + rawDiff[4] + rawDiff[5]) / 3;
-  const loMean = speciesId === "songbird" ? rawDiff[2] : (rawDiff[0] + rawDiff[1] + rawDiff[2]) / 3;
+  // Ignore sub-F0 ambient room rumble bands (songbird: bands 0-1 <580 Hz; cat: band 0 <220 Hz, and
+  // band 1 <580 Hz smoothly faded out for high-F0 soprano cats >680 Hz whose fundamental sits above 580 Hz)
+  // so empty sub-F0 noise floor never pegs brightnessDb/softness into either a hollow flute or metallic screech!
+  const catB1W = speciesId === "cat" ? clamp((820 - medianF0) / 140, 0, 1) : 1;
+  const rawDiff = ltasDb.map((v, bi) => {
+    if (speciesId === "songbird" && bi < 2) return 0;
+    if (speciesId === "cat" && bi === 0) return 0;
+    if (speciesId === "cat" && bi === 1) return (v - effNominalLtas[bi]) * catB1W;
+    return v - effNominalLtas[bi];
+  });
+  const hiMean =
+    speciesId === "cat"
+      ? (rawDiff[3] + rawDiff[4]) / 2
+      : (rawDiff[3] + rawDiff[4] + rawDiff[5]) / 3;
+  const loMean =
+    speciesId === "songbird"
+      ? rawDiff[2]
+      : speciesId === "cat"
+        ? (rawDiff[1] * catB1W + rawDiff[2]) / (1 + catB1W)
+        : (rawDiff[0] + rawDiff[1] + rawDiff[2]) / 3;
   const tiltDiff = hiMean - loMean;
 
   // Combine spectral centroid ratio with in-band formant LTAS balance (down-weighting sub-F0 band[0]
@@ -846,20 +861,34 @@ export function extractAnimalClone(
       : roundN(clamp(nasalProminence * 0.014, -0.20, 0.48), 3);
 
   // Vocal-fold softness (steep HF harmonic rolloff -> velvety Ragdoll/British Shorthair; rich HF -> reedy Siamese/Shepherd;
+  // on cats, compare in-band harmonics [1,2] vs [3,4] ignoring 8.5 kHz mic rolloff so real cats never collapse into a pure flute;
   // on songbirds, strong positive softness keeps tonal chirps pure, liquid, and free of metallic hiss!)
-  const hfRoll = (rawDiff[1] + rawDiff[2]) * 0.5 - (rawDiff[4] + rawDiff[5]) * 0.5;
+  const hfRoll =
+    speciesId === "cat"
+      ? (rawDiff[1] * catB1W + rawDiff[2]) / (1 + catB1W) - (rawDiff[3] + rawDiff[4]) * 0.5
+      : (rawDiff[1] + rawDiff[2]) * 0.5 - (rawDiff[4] + rawDiff[5]) * 0.5;
   const softness =
     speciesId === "songbird"
       ? roundN(clamp(0.36 * voicedRatio - 0.14 * (meanRough - 0.25), -0.10, 0.40), 3)
-      : roundN(clamp(hfRoll * 0.016, -0.32, 0.38), 3);
+      : speciesId === "cat"
+        ? roundN(clamp(hfRoll * 0.014, -0.14, 0.22), 3)
+        : roundN(clamp(hfRoll * 0.016, -0.32, 0.38), 3);
 
-  const brightnessDb = roundN(clamp(tiltDiff * 0.28, -4.5, 4.5), 2);
+  const brightLo = speciesId === "cat" ? -3.0 : -4.5;
+  const brightHi = speciesId === "cat" ? 2.4 : 4.5;
+  const brightnessDb = roundN(clamp(tiltDiff * 0.28, brightLo, brightHi), 2);
   // Approximate zero-mean shelf response across the 6 bands (120, 350, 900, 2200, 4800, 8500 Hz)
   const shelfShape = [-0.45, -0.40, -0.20, 0.15, 0.42, 0.48];
   const eqGainsDb: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
   for (let bi = 0; bi < 6; bi++) {
+    if (speciesId === "cat" && bi === 0) {
+      eqGainsDb[bi] = 0;
+      continue;
+    }
     const residual = rawDiff[bi] - brightnessDb * shelfShape[bi];
-    eqGainsDb[bi] = roundN(clamp(residual * 0.46, -4.0, 4.0), 2);
+    const scale = speciesId === "cat" && bi === 5 ? 0.22 : 0.46;
+    const hiCap = speciesId === "cat" && bi === 4 ? 2.0 : 4.0;
+    eqGainsDb[bi] = roundN(clamp(residual * scale, -4.0, hiCap), 2);
   }
   const roughnessBias = roundN(
     speciesId === "cat" ? 0 : clamp((meanRough - ref.nominalRough) * 0.40, -0.22, 0.24),

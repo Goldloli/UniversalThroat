@@ -24,6 +24,7 @@ use std::sync::Arc;
 
 pub const BIO_CAVITY_MAGIC: &[u8; 8] = b"CHBC0001";
 pub const BIO_CAVITY_MAGIC_V2: &[u8; 8] = b"CHBC0002";
+pub const BIO_CAVITY_MAGIC_V3: &[u8; 8] = b"CHBC0003";
 
 const N_FFT_24: usize = 1024;
 const HOP_24: usize = 256;
@@ -392,6 +393,9 @@ struct ConvNeXtBlockW {
     pw1: QLinearI8,
     pw2: QLinearI8,
     gamma: Vec<f32>, // [dim]
+    // CHBC0003 optional per-species FiLM modulation ([N_SPECIES * dim], empty for v1/v2)
+    sp_gamma: Vec<f32>,
+    sp_beta: Vec<f32>,
 }
 
 #[derive(Clone, Debug)]
@@ -419,6 +423,7 @@ impl ConvNeXtBlockState {
     fn step(
         &mut self,
         w: &ConvNeXtBlockW,
+        species_idx: usize,
         x: &mut [f32],
         xq: &mut [i16],
         dw_out: &mut [f32],
@@ -457,8 +462,18 @@ impl ConvNeXtBlockState {
 
         let res_slot = (cur + rl - w.la) % rl;
         let res = &self.ring[res_slot * d..(res_slot + 1) * d];
-        for c in 0..d {
-            x[c] = res[c] + w.gamma[c] * pw2_out[c];
+        if w.sp_gamma.is_empty() {
+            for c in 0..d {
+                x[c] = res[c] + w.gamma[c] * pw2_out[c];
+            }
+        } else {
+            let off = species_idx * d;
+            let sg = &w.sp_gamma[off..off + d];
+            let sb = &w.sp_beta[off..off + d];
+            for c in 0..d {
+                let v = res[c] + w.gamma[c] * pw2_out[c];
+                x[c] = (1.0 + sg[c]) * v + sb[c];
+            }
         }
         true
     }
@@ -476,6 +491,7 @@ pub struct BioCavityWeights {
     pub d_model: usize,
     pub d_hidden: usize,
     pub total_la_frames: usize,
+    pub adapter_rank: usize,
     mel_fb: Vec<f32>,
     mel_ranges: Vec<(usize, usize)>,
     in_proj: QLinearI8,
@@ -485,16 +501,20 @@ pub struct BioCavityWeights {
     blocks: Vec<ConvNeXtBlockW>,
     final_norm: LayerNorm,
     head: QLinearI8,
+    sp_head_down: Vec<QLinearI8>,
+    sp_head_up: Vec<QLinearI8>,
 }
 
 impl BioCavityWeights {
     pub fn from_bytes(data: &[u8]) -> Result<Arc<Self>, String> {
         let mut r = Reader::new(data);
         let magic = r.take(8)?;
-        let hybrid_phase = if magic == BIO_CAVITY_MAGIC {
-            false
+        let (hybrid_phase, is_v3) = if magic == BIO_CAVITY_MAGIC {
+            (false, false)
         } else if magic == BIO_CAVITY_MAGIC_V2 {
-            true
+            (true, false)
+        } else if magic == BIO_CAVITY_MAGIC_V3 {
+            (true, true)
         } else {
             return Err(format!("bad BioCavity magic: {:?}", magic));
         };
@@ -509,8 +529,10 @@ impl BioCavityWeights {
         let d_hidden = r.u32()? as usize;
         let n_blocks = r.u32()? as usize;
         let k_size = r.u32()? as usize;
+        let adapter_rank = if is_v3 { r.u32()? as usize } else { 0 };
         let ok_ver = (!hybrid_phase && version == 1 && n_mels == 96)
-            || (hybrid_phase && version == 2 && (64..=256).contains(&n_mels));
+            || (hybrid_phase && !is_v3 && version == 2 && (64..=256).contains(&n_mels))
+            || (is_v3 && version == 3 && (64..=256).contains(&n_mels) && (1..=128).contains(&adapter_rank));
         if !ok_ver || sr != 24000 || n_fft != N_FFT_24 || hop != HOP_24 || n_species != N_SPECIES || n_ctrl != N_CTRL {
             return Err(format!("unsupported CHBC header: v={version} sr={sr} fft={n_fft} hop={hop} mels={n_mels}"));
         }
@@ -556,11 +578,40 @@ impl BioCavityWeights {
             let pw1 = QLinearI8::parse(&mut r, d_hidden, d_model)?;
             let pw2 = QLinearI8::parse(&mut r, d_model, d_hidden)?;
             let gamma = r.f32_vec(d_model)?;
-            blocks.push(ConvNeXtBlockW { dim: d_model, k_size, dil: dils[i], la: las[i], dw_w, dw_b, norm, pw1, pw2, gamma });
+            blocks.push(ConvNeXtBlockW {
+                dim: d_model,
+                k_size,
+                dil: dils[i],
+                la: las[i],
+                dw_w,
+                dw_b,
+                norm,
+                pw1,
+                pw2,
+                gamma,
+                sp_gamma: Vec::new(),
+                sp_beta: Vec::new(),
+            });
         }
         let final_norm = LayerNorm::parse(&mut r, d_model)?;
         let head_rows = if hybrid_phase { N_BINS_24 * 3 } else { N_BINS_24 * 2 };
         let head = QLinearI8::parse(&mut r, head_rows, d_model)?;
+
+        let mut sp_head_down = Vec::new();
+        let mut sp_head_up = Vec::new();
+        if is_v3 {
+            for blk in &mut blocks {
+                blk.sp_gamma = r.f32_vec(N_SPECIES * d_model)?;
+                blk.sp_beta = r.f32_vec(N_SPECIES * d_model)?;
+            }
+            sp_head_down.reserve(N_SPECIES);
+            sp_head_up.reserve(N_SPECIES);
+            for _ in 0..N_SPECIES {
+                sp_head_down.push(QLinearI8::parse(&mut r, adapter_rank, d_model)?);
+                sp_head_up.push(QLinearI8::parse(&mut r, head_rows, adapter_rank)?);
+            }
+        }
+
         Ok(Arc::new(Self {
             version,
             n_mels,
@@ -568,6 +619,7 @@ impl BioCavityWeights {
             d_model,
             d_hidden,
             total_la_frames,
+            adapter_rank,
             mel_fb,
             mel_ranges,
             in_proj,
@@ -577,6 +629,8 @@ impl BioCavityWeights {
             blocks,
             final_norm,
             head,
+            sp_head_down,
+            sp_head_up,
         }))
     }
 }
@@ -653,6 +707,8 @@ pub struct BioCavityState {
     pw1_out: Vec<f32>,
     pw2_out: Vec<f32>,
     head_out: Vec<f32>,
+    adapter_mid: Vec<f32>,
+    adapter_delta: Vec<f32>,
     q_scratch: Vec<i16>,
     // Silence-safe envelope follower so idle output decays to exact 0.0
     in_env: f64,
@@ -666,8 +722,10 @@ impl BioCavityState {
         let h_dim = w.d_hidden;
         let n_mels = w.n_mels;
         let in_ch = n_mels + N_SPECIES + N_CTRL;
-        let q_len = in_ch.max(d).max(h_dim);
+        let q_len = in_ch.max(d).max(h_dim).max(w.adapter_rank);
         let head_rows = if w.hybrid_phase { N_BINS_24 * 3 } else { N_BINS_24 * 2 };
+        let adapter_mid = vec![0.0; w.adapter_rank];
+        let adapter_delta = vec![0.0; if w.adapter_rank > 0 { head_rows } else { 0 }];
         let in_u_ring_len = if w.hybrid_phase { w.total_la_frames + 2 } else { 1 };
         let mut hann24 = [0.0f64; N_FFT_24];
         for i in 0..N_FFT_24 {
@@ -714,6 +772,8 @@ impl BioCavityState {
             pw1_out: vec![0.0; h_dim],
             pw2_out: vec![0.0; d],
             head_out: vec![0.0; head_rows],
+            adapter_mid,
+            adapter_delta,
             q_scratch: vec![0; q_len],
             in_env: 0.0,
             out_gate: 0.0,
@@ -908,6 +968,7 @@ impl BioCavityState {
             let blk = &self.w.blocks[bi];
             if !self.blocks[bi].step(
                 blk,
+                self.species_idx,
                 &mut self.h,
                 &mut self.q_scratch,
                 &mut self.dw_out,
@@ -926,6 +987,16 @@ impl BioCavityState {
         let d = w.d_model;
         w.final_norm.apply(&self.h[..d], &mut self.ln_out[..d]);
         w.head.apply(&self.ln_out[..d], &mut self.q_scratch, &mut self.head_out);
+        if w.adapter_rank > 0 {
+            w.sp_head_down[self.species_idx].apply(&self.ln_out[..d], &mut self.q_scratch, &mut self.adapter_mid);
+            for v in self.adapter_mid.iter_mut() {
+                *v = gelu_tanh_f32(*v);
+            }
+            w.sp_head_up[self.species_idx].apply(&self.adapter_mid, &mut self.q_scratch, &mut self.adapter_delta);
+            for i in 0..self.head_out.len() {
+                self.head_out[i] += self.adapter_delta[i];
+            }
+        }
 
         if w.hybrid_phase {
             let rl = self.in_u_ring_len;

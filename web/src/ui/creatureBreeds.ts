@@ -239,8 +239,10 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     showcaseCall: "bark",
     showcasePitchRef: 365,
     showcaseKeys: makeDogBarkKeys([
-      { t0: 0.05, dur: 0.205, f0Start: 330, f0Peak: 395, f0End: 335, mouth: 0.96, tongue: 0.48, roughOn: 0.64, roughMid: 0.56, roughOff: 0.62, press: 28.0, nasal: 0.03 },
-      { t0: 0.44, dur: 0.225, f0Start: 305, f0Peak: 368, f0End: 305, mouth: 0.98, tongue: 0.46, roughOn: 0.66, roughMid: 0.59, roughOff: 0.65, press: 28.0, nasal: 0.03 },
+      // In-manifold giant-breed asymmetric pair (360-405 Hz): brisk authoritative first woof ->
+      // fuller, heavier, slightly lower answering boom with extended chest decay.
+      { t0: 0.05, dur: 0.192, f0Start: 338, f0Peak: 402, f0End: 340, mouth: 0.95, tongue: 0.49, roughOn: 0.62, roughMid: 0.54, roughOff: 0.60, press: 27.6, nasal: 0.03 },
+      { t0: 0.45, dur: 0.242, f0Start: 302, f0Peak: 365, f0End: 290, mouth: 0.98, tongue: 0.45, roughOn: 0.68, roughMid: 0.62, roughOff: 0.67, press: 28.0, nasal: 0.04 },
     ]),
     body: {
       tractScale: 1.32,
@@ -413,28 +415,45 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
         { t: 0.535, v: { gate: 0.84, pitch: 4680, gape: 0.64, pressure: 0.90 }, curve: "exp" },
         { t: 0.61, v: { gate: 0.0, pitch: 4240, gape: 0.36, pressure: 0.54 }, curve: "exp" },
       ];
-      // Phrase 2: 9 fluid musical canary trill sweeps (low drive = pure liquid whistles, no metallic rasp!)
+      // Phrase 2: Organic non-periodic 2-part canary trill (eliminating any mechanical regularity!):
+      // Mini-trill A: 5 accelerating curved upsweeps -> brief 52ms avian breath catch ->
+      // Mini-trill B: 4 higher-register sparkling warbles resolving into a sweet rising bell whistle.
       let t = 0.68;
-      const n = 9;
-      for (let i = 0; i < n; i++) {
-        const u = i / (n - 1);
-        const arch = 4 * u * (1 - u);
-        const per = 0.082 - 0.020 * arch + Math.sin(i * 2.1) * 0.004;
-        const fLo = 2950 + 360 * arch + Math.sin(i * 1.7) * 90;
-        const fHi = fLo * (1.28 + 0.14 * arch);
-        const amp = 0.56 + 0.34 * arch;
-        const pres = 0.70 + 0.24 * arch;
-        keys.push({ t, v: { gate: 0.0, pitch: fLo, drive: 0.13, purity: 0.95, gape: 0.42 + 0.16 * arch, pressure: pres }, curve: "step" });
-        keys.push({ t: t + per * 0.16, v: { gate: amp, pitch: fLo * 1.08, gape: 0.52 + 0.16 * arch }, curve: "exp" });
-        keys.push({ t: t + per * 0.58, v: { gate: amp * 0.86, pitch: fHi, gape: 0.62 + 0.12 * arch }, curve: "exp" });
-        keys.push({ t: t + per * 0.76, v: { gate: 0.0, pitch: fHi * 0.93, gape: 0.36 }, curve: "exp" });
+      const trillA: Array<[number, number, number, number]> = [
+        [0.078, 2940, 3920, 0.72],
+        [0.064, 3120, 4180, 0.84],
+        [0.058, 3260, 4380, 0.92],
+        [0.066, 3180, 4260, 0.86],
+        [0.076, 3040, 4050, 0.76],
+      ];
+      for (const [per, fLo, fHi, amp] of trillA) {
+        const pres = 0.72 + 0.22 * amp;
+        keys.push({ t, v: { gate: 0.0, pitch: fLo, drive: 0.12, purity: 0.95, gape: 0.44, pressure: pres }, curve: "step" });
+        keys.push({ t: t + per * 0.17, v: { gate: amp, pitch: fLo * 1.09, gape: 0.56 }, curve: "exp" });
+        keys.push({ t: t + per * 0.58, v: { gate: amp * 0.86, pitch: fHi, gape: 0.66 }, curve: "exp" });
+        keys.push({ t: t + per * 0.78, v: { gate: 0.0, pitch: fHi * 0.93, gape: 0.36 }, curve: "exp" });
+        t += per;
+      }
+      t += 0.052; // natural mini-breath catch between trill motifs
+      const trillB: Array<[number, number, number, number]> = [
+        [0.070, 3520, 4620, 0.84],
+        [0.056, 3780, 4880, 0.92],
+        [0.062, 3660, 4760, 0.88],
+        [0.074, 3480, 4520, 0.78],
+      ];
+      for (const [per, fLo, fHi, amp] of trillB) {
+        const pres = 0.74 + 0.20 * amp;
+        keys.push({ t, v: { gate: 0.0, pitch: fLo, drive: 0.11, purity: 0.96, gape: 0.48, pressure: pres }, curve: "step" });
+        keys.push({ t: t + per * 0.15, v: { gate: amp, pitch: fHi, gape: 0.66 }, curve: "exp" });
+        keys.push({ t: t + per * 0.58, v: { gate: amp * 0.84, pitch: fLo * 1.12, gape: 0.54 }, curve: "exp" });
+        keys.push({ t: t + per * 0.78, v: { gate: 0.0, pitch: fLo, gape: 0.36 }, curve: "exp" });
         t += per;
       }
       // Joyful sweet resolving canary bell whistle
-      t += 0.04;
-      keys.push({ t, v: { gate: 0.0, pitch: 4120, drive: 0.10, purity: 0.96, gape: 0.46, pressure: 0.76 }, curve: "step" });
-      keys.push({ t: t + 0.028, v: { gate: 0.82, pitch: 4820, gape: 0.62, pressure: 0.88 }, curve: "exp" });
-      keys.push({ t: t + 0.145, v: { gate: 0.58, pitch: 4520, gape: 0.50, pressure: 0.70 }, curve: "exp" });
+      t += 0.045;
+      keys.push({ t, v: { gate: 0.0, pitch: 4160, drive: 0.10, purity: 0.96, gape: 0.48, pressure: 0.76 }, curve: "step" });
+      keys.push({ t: t + 0.028, v: { gate: 0.84, pitch: 4880, gape: 0.64, pressure: 0.88 }, curve: "exp" });
+      keys.push({ t: t + 0.145, v: { gate: 0.58, pitch: 4540, gape: 0.50, pressure: 0.70 }, curve: "exp" });
       keys.push({ t: t + 0.205, v: { gate: 0.0, pitch: 4220, gape: 0.32, pressure: 0.46 }, curve: "exp" });
       return keys;
     })(),
