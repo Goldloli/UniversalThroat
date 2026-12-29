@@ -5,7 +5,7 @@
 import { create } from "zustand";
 import { inPlugin } from "../audio/pluginBridge.ts";
 import type { BodyMix, Intonation, SpeechTuning, VoiceProfile } from "../wasm/types.ts";
-import { EnglishG2P, MandarinLexicon, applyEmotion, finnishPhrases, hasHan, hasKana, jaSeg, japanesePhrases, mandarinPhrases, planEnglishWithG384, planJapaneseNeural, planJapaneseWithProsodyJa, planMandarinNeural, planMandarinWithProsodyZh, planPhrases, prosodyUrlForPrecision, refineEnglishPhrases, tokenizeIpa, turkishPhrases, voiceCloneModelUrl, type Emotion, type Lang, type ModelPrecision, type Phrase, type Plan, type Segment } from "../wasm/engine.ts";
+import { EnglishG2P, MandarinLexicon, applyEmotion, finnishPhrases, hasHan, hasKana, jaSeg, japanesePhrases, mandarinPhrases, planEnglishWithG384, planJapaneseNeural, planJapaneseWithProsodyJa, planMandarinNeural, planMandarinWithProsodyZh, planPhrases, refineEnglishPhrases, tokenizeIpa, turkishPhrases, voiceCloneModelUrl, type Emotion, type Lang, type ModelPrecision, type Phrase, type Plan, type Segment } from "../wasm/engine.ts";
 import { engine } from "../audio/AudioEngine.ts";
 import type { Gesture } from "../wasm/types.ts";
 import { ipaPhraseTexts } from "./skipped.ts";
@@ -93,7 +93,7 @@ function readInitialModelPrecision(): ModelPrecision {
   try {
     if (typeof localStorage !== "undefined") {
       const saved = localStorage.getItem(MODEL_PRECISION_KEY);
-      if (saved === "v7" || saved === "q8" || saved === "f16") return saved;
+      if (saved === "v7" || saved === "q8") return saved;
     }
   } catch {
     // ignore storage errors
@@ -136,7 +136,7 @@ interface SpeechState {
   accent: number;
   overlap: number;
   phraseTaper: number;
-  /** Spoken acoustic cavity weight precision (`"q8"` default 44.5 MB, `"f16"` full 80 MB) */
+  /** Spoken English engine mode (`"v7"` default pure-physics ~12 MB, `"q8"` V7z streaming ~12 MB) */
   modelPrecision: ModelPrecision;
   /** Whether a model precision hot-swap is currently downloading/loading */
   modelSwitching: boolean;
@@ -314,21 +314,12 @@ export const useSpeech = create<SpeechState>((set, get) => ({
   },
 }));
 
-/** Warm CMUdict in idle time after Speak mounts so the first Speak click does not stall. */
+/** Warm only the tiny CMUdict lexicon (~0.85 MB) in idle time; heavy physics/neural weights load strictly on demand when Speak is triggered. */
 export function preloadEnglishDict(): void {
   if (inPlugin || g2p.loaded) return;
   const run = () => {
     if (!g2p.loaded) {
-      const mode = useSpeech.getState().modelPrecision;
-      const prosodyUrl = prosodyUrlForPrecision(mode);
-      const tasks: Promise<unknown>[] = [g2p.load(undefined, prosodyUrl)];
-      if (mode === "v7") tasks.push(g2p.loadV7Unified().catch(() => null));
-      void Promise.all(tasks)
-        .then(() => {
-          if (g2p.v7Bytes) engine.setV7Weights?.(g2p.v7Bytes);
-          if (g2p.cavityBytes) engine.setCavityWeights?.(g2p.cavityBytes);
-        })
-        .catch(() => {});
+      void g2p.loadDict().catch(() => {});
     }
   };
   if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 1500 });
@@ -546,13 +537,18 @@ export async function speakText(text: string, o: { ipa: boolean; lang?: SpeakLan
   else if (japanese) {
     const st = useSpeech.getState();
     if (st.spokenProfile) {
+      // Load only native Japanese assets; fall back to English cavity + CJK LoRA only if cavity-ja is absent.
       await Promise.all([
-        g2p.loadProsodyFor(st.modelPrecision).catch(() => {}),
         g2p.loadJaCavity().catch(() => null),
-        g2p.loadCjkCavityLora().catch(() => null),
         jaSeg.loadLexicon().catch(() => {}),
         jaSeg.loadProsody().catch(() => {}),
       ]);
+      if (g2p.jaCavityBytes === null) {
+        await Promise.all([
+          g2p.loadProsodyFor("q8").catch(() => {}),
+          g2p.loadCjkCavityLora().catch(() => null),
+        ]);
+      }
       const jaRate = Math.max(0.65, Math.min(1.5, o.rate / READING_RATE));
       // Primary path: 100% pure-Rust/WASM JLEX0001 + CHCJ0001 (zero Python server required).
       if (jaSeg.prosodyLoaded) {
@@ -584,21 +580,26 @@ export async function speakText(text: string, o: { ipa: boolean; lang?: SpeakLan
     } catch {
       // the lexicon still reads; sandhi stays on the whole run
     }
-    if (o.lang !== "zh") {
+    if (o.lang !== "zh" && /[A-Za-z]/.test(text)) {
       try {
-        await g2p.load();
+        await g2p.loadDict();
       } catch {
         // an English word in the line still falls through to letter-to-sound
       }
     }
     const st = useSpeech.getState();
     if (st.spokenProfile) {
+      // Load only native Mandarin assets; fall back to English cavity + CJK LoRA only if cavity-zh is absent.
       await Promise.all([
-        g2p.loadProsodyFor(st.modelPrecision).catch(() => {}),
         g2p.loadZhCavity().catch(() => null),
-        g2p.loadCjkCavityLora().catch(() => null),
         zh.loadProsody().catch(() => {}),
       ]);
+      if (g2p.zhCavityBytes === null) {
+        await Promise.all([
+          g2p.loadProsodyFor("q8").catch(() => {}),
+          g2p.loadCjkCavityLora().catch(() => null),
+        ]);
+      }
       const zhRate = Math.max(0.65, Math.min(1.5, o.rate / READING_RATE));
       // Primary path: 100% pure-Rust/WASM MandarinLexicon + CHCZ0001 (zero Python server required).
       if (zh.prosodyLoaded) {
@@ -619,13 +620,17 @@ export async function speakText(text: string, o: { ipa: boolean; lang?: SpeakLan
   else {
     const st = useSpeech.getState();
     try {
-      const prosodyUrl = prosodyUrlForPrecision(st.modelPrecision);
-      await Promise.all([
-        g2p.load(undefined, prosodyUrl),
-        st.modelPrecision === "v7" ? g2p.loadV7Unified().catch(() => null) : Promise.resolve(null),
-      ]);
-      if (st.modelPrecision !== "v7" && (!g2p.cavityBytes || g2p.prosodyPrecision !== st.modelPrecision)) {
-        await g2p.loadProsodyFor(st.modelPrecision).catch(() => {});
+      const tasks: Promise<unknown>[] = [
+        g2p.loadDict(),
+        g2p.loadNeuralG2p().catch(() => {}),
+      ];
+      if (st.spokenProfile) {
+        tasks.push(g2p.loadProsodyFor(st.modelPrecision).catch(() => {}));
+      }
+      await Promise.all(tasks);
+      if (st.spokenProfile) {
+        // Warm optional CHSM0001 semantic encoder lazily in the background without blocking first utterance.
+        void g2p.loadSemantic().catch(() => {});
       }
     } catch {
       // dictionary unavailable: the letter-to-sound rules still work

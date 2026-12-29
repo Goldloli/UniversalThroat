@@ -937,7 +937,7 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
     expect(studioCss).toContain(".st-dl-fill");
   });
 
-  test("Pure-Physics V7 default and V7z/FP16 model switcher and content-hash versioning are wired", async () => {
+  test("Pure-Physics V7 default, V7z switcher, on-demand partial loading, and FP16 removal are wired", async () => {
     const { readFileSync } = await import("node:fs");
     const { uiText } = await import("../src/ui/i18n.ts");
 
@@ -948,21 +948,29 @@ describe("Spoken-English tuning presets & BiomechTracker", () => {
       expect(s.modelV7Title.length).toBeGreaterThan(0);
       expect(s.modelQ8Label.length).toBeGreaterThan(0);
       expect(s.modelQ8Title.length).toBeGreaterThan(0);
-      expect(s.modelF16Label.length).toBeGreaterThan(0);
-      expect(s.modelF16Title.length).toBeGreaterThan(0);
     }
 
     const engineSrc = readFileSync(new URL("../src/wasm/engine.ts", import.meta.url), "utf8");
     const speechSrc = readFileSync(new URL("../src/ui/speech.ts", import.meta.url), "utf8");
     const studioSrc = readFileSync(new URL("../src/ui/SpeakStudio.tsx", import.meta.url), "utf8");
     const studioCss = readFileSync(new URL("../src/ui/speakStudio.css", import.meta.url), "utf8");
+    const singingSrc = readFileSync(new URL("../src/ui/singing.ts", import.meta.url), "utf8");
+    const duetSrc = readFileSync(new URL("../src/ui/components/DuetPage.tsx", import.meta.url), "utf8");
     expect(uiText("zh").modelV7Label).toContain("V7");
     expect(uiText("en").modelV7Label).toContain("V7");
     expect(uiText("ja").modelV7Label).toContain("V7");
     expect(engineSrc).toContain("v7-unified-en.chv7.gz");
     expect(engineSrc).toContain("prosody-en-phys.chcf.gz");
-    expect(engineSrc).toContain("prosody-en-f16.chcf.gz");
+    expect(engineSrc).toContain("loadDict(");
     expect(engineSrc).toContain("loadProsodyFor");
+    // Legacy 80 MB FP16 full-precision mode is removed
+    expect(engineSrc).not.toContain("prosody-en-f16.chcf.gz");
+    expect(engineSrc).not.toContain("FULL_PROSODY_CDN_URL");
+    expect(studioSrc).not.toContain("modelF16Label");
+    // Partial/on-demand loading: Singing, Duet, and idle dict warmup load only CMUdict (~0.85 MB)
+    expect(singingSrc).toContain("g2p.loadDict()");
+    expect(singingSrc).not.toContain("g2p.load()");
+    expect(duetSrc).toContain("g2p.loadDict()");
     expect(speechSrc).toContain('return "v7"');
     expect(speechSrc).toContain("setModelPrecision");
     expect(studioSrc).toContain("modelPrecision");

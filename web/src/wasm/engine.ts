@@ -78,7 +78,6 @@ const LOCAL_DATA_BASE = `${_env?.BASE_URL ?? "/"}data/`;
 const _cdnBase = (_env?.VITE_DATA_BASE ?? "").trim();
 const DATA_BASE = _cdnBase ? (_cdnBase.endsWith("/") ? _cdnBase : `${_cdnBase}/`) : LOCAL_DATA_BASE;
 const DATA_CACHE_NAME = "ut-data-v1";
-const FULL_PROSODY_CDN_URL = "https://noiz.ai/public/universal-throat/v2/prosody-en-f16.chcf.gz";
 const DATA_VERSIONS: Readonly<Record<string, string>> =
   typeof __UT_DATA_VERSIONS__ !== "undefined" && __UT_DATA_VERSIONS__ ? __UT_DATA_VERSIONS__ : {};
 
@@ -120,14 +119,12 @@ async function evictStaleCachedVersions(cache: Cache, currentUrl: string): Promi
 
 /** Spoken English synthesis engine mode:
  * - `"v7"` (default): 100% pure-physics 36-cell closed-loop 1D FDTD (`CHV70001`, 0 B post-filter, ~12 MB)
- * - `"q8"`: Legacy SOTA INT8 `CHCV0008` RFM/Vocos-24k neural cavity (44.5 MB)
- * - `"f16"`: Legacy SOTA Full FP16 `CHCV0008` neural cavity (80 MB)
+ * - `"q8"`: Pure-physics streaming `RouteA_v12 + V7z_ZeroText` minimum-phase radiation filter (~12 MB)
  */
-export type ModelPrecision = "v7" | "q8" | "f16";
+export type ModelPrecision = "v7" | "q8";
 
 export function prosodyUrlForPrecision(precision: ModelPrecision): string {
-  if (precision === "v7") return `${DATA_BASE}prosody-en-phys.chcf.gz`;
-  return precision === "f16" ? `${DATA_BASE}prosody-en-f16.chcf.gz` : `${DATA_BASE}prosody-en.chcf.gz`;
+  return precision === "v7" ? `${DATA_BASE}prosody-en-phys.chcf.gz` : `${DATA_BASE}prosody-en.chcf.gz`;
 }
 
 /** Resolved URL for the browser-side WebGPU voice-clone bundle (`voice-clone.chvc.gz`), honoring CDN `VITE_DATA_BASE`, `BASE_URL`, and content hash. */
@@ -244,25 +241,31 @@ export class EnglishG2P {
     return m === "CHCV0004" || m === "CHCR0001";
   }
 
+  /** Load only the lightweight gzipped CMUdict pronouncing dictionary (`cmudict.txt.gz`, ~0.85 MB).
+   *  Used by Singing, Duet, mixed-language CJK, and idle warmup so heavy speech weights stay lazy. */
+  loadDict(url = `${DATA_BASE}cmudict.txt.gz`): Promise<void> {
+    if (this.isLoaded) return Promise.resolve();
+    this.loading ??= fetchGzText(url).then(
+      (text) => this.setDictionaryText(text),
+      (e) => {
+        this.loading = null; // allow a retry
+        throw e;
+      },
+    );
+    return this.loading;
+  }
+
   /** Load the gzipped dictionary ("word\tPHONES" lines) and, if hosted alongside it, the pure-Rust
-   *  English neural OOV G2P (`g2p-en.chgp.gz`), prosody controller (`prosody-en.chcf.gz`), and
+   *  English neural OOV G2P (`g2p-en.chgp.gz`), prosody controller (`prosody-en-phys.chcf.gz`), and
    *  neural semantic encoder (`sem-en.chsm.gz`).
    *  Missing neural weights fall back quietly to rule-based LTS / planning. */
   load(
     url = `${DATA_BASE}cmudict.txt.gz`,
-    prosodyUrl = `${DATA_BASE}prosody-en.chcf.gz`,
+    prosodyUrl = prosodyUrlForPrecision("v7"),
     neuralG2pUrl = `${DATA_BASE}g2p-en.chgp.gz`,
     semanticUrl = `${DATA_BASE}sem-en.chsm.gz`,
   ): Promise<void> {
-    const dictDone = this.isLoaded
-      ? Promise.resolve()
-      : (this.loading ??= fetchGzText(url).then(
-          (text) => this.setDictionaryText(text),
-          (e) => {
-            this.loading = null; // allow a retry
-            throw e;
-          },
-        ));
+    const dictDone = this.loadDict(url);
     const neuralDone = this.loadNeuralG2p(neuralG2pUrl).catch(() => {});
     const prosodyDone = this.loadProsody(prosodyUrl).catch(() => {});
     const semanticDone = this.loadSemantic(semanticUrl).catch(() => {});
@@ -290,18 +293,12 @@ export class EnglishG2P {
 
   /** Load the gzipped pure-Rust CHCF0001 English prosody & coarticulation weights into WASM. */
   loadProsody(url = `${DATA_BASE}prosody-en-phys.chcf.gz`): Promise<void> {
-    const precision: ModelPrecision = url.includes("-phys") ? "v7" : url.includes("-f16") ? "f16" : "q8";
+    const precision: ModelPrecision = url.includes("-phys") ? "v7" : "q8";
     if (this.isProsodyLoaded && this._prosodyPrecision === precision) return Promise.resolve();
     if (this.prosodyLoading && this._loadingPrecision === precision) return this.prosodyLoading;
     const seq = ++this._prosodyLoadSeq;
     this._loadingPrecision = precision;
     this.prosodyLoading = fetchGzBytes(url, true)
-      .catch((err) => {
-        if (precision === "f16" && DATA_BASE === LOCAL_DATA_BASE && url.startsWith(LOCAL_DATA_BASE)) {
-          return fetchGzBytes(FULL_PROSODY_CDN_URL, true);
-        }
-        throw err;
-      })
       .then(
         (bytes) => {
           if (seq === this._prosodyLoadSeq) {

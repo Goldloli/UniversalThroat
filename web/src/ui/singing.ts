@@ -182,7 +182,7 @@ export function ensureDictionary(): void {
   // in the plugin Rust reads the lyrics, with its own copy of the dictionary
   if (inPlugin) return;
   const needs: Promise<void>[] = [];
-  if (!g2p.loaded) needs.push(g2p.load());
+  if (!g2p.loaded) needs.push(g2p.loadDict());
   if (!zh.loaded && hasHan(useSing.getState().lyrics)) needs.push(zh.load());
   if (!needs.length) return;
   // a failed load leaves the rest working (letter-to-sound rules for English)
@@ -422,7 +422,7 @@ export async function playTune(id: string, body: BodyMix, ready?: () => Promise<
   // Turkish reads by rule: no English dictionary to wait for
   if (useSing.getState().lang === "en")
     try {
-      await g2p.load();
+      await g2p.loadDict();
     } catch {
       // letter-to-sound rules
     }

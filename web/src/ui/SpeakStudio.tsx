@@ -660,8 +660,10 @@ export function SpeakStudio() {
   useEffect(() => subscribeCustomVoices(() => setCustomPresets(getCustomVoicePresets())), []);
 
   useEffect(() => {
-    preloadEnglishDict();
     const initLang: StudioLang = uiLang === "zh" || uiLang === "ja" ? uiLang : "en";
+    if (mode === "speak" && initLang === "en") {
+      preloadEnglishDict();
+    }
     edit({ text: EXAMPLES[initLang][0], ipa: false, lang: initLang, rate: READING_RATE });
     if (voicePresetId === "default" || !voicePresetById(voicePresetId)) {
       pickVoicePreset(
@@ -752,10 +754,10 @@ export function SpeakStudio() {
 
   const purePhysEn = isPurePhysicsEnglishMode(modelPrecision);
 
-  const pickVoicePreset = (id: string, precisionOverride?: "q8" | "f16") => {
+  const pickVoicePreset = (id: string, precisionOverride?: "v7" | "q8") => {
     const preset = voicePresetById(id);
     if (!preset) return;
-    const usePure = precisionOverride !== undefined ? precisionOverride === "q8" : isPurePhysicsEnglishMode(modelPrecision);
+    const usePure = precisionOverride !== undefined ? isPurePhysicsEnglishMode(precisionOverride) : isPurePhysicsEnglishMode(modelPrecision);
     const resolved = resolvePresetForMode(preset, usePure);
     setVoicePreset(preset.id);
     setBody(presetBodyMix(preset));
@@ -2027,50 +2029,42 @@ export function SpeakStudio() {
               </div>
             )}
 
-            {/* Voice engine selector: Pure-Physics V7 (default, 0 B post-filter) vs Legacy SOTA CHCV0008 */}
-            <div className="st-model-row">
-              <span className="st-model-label">{t.modelQualityLabel}</span>
-              <div className="st-model-seg" role="group" aria-label={t.modelQualityLabel}>
-                <button
-                  type="button"
-                  className={`st-model-opt${modelPrecision === "v7" ? " on" : ""}`}
-                  aria-pressed={modelPrecision === "v7"}
-                  disabled={modelSwitching && modelPrecision !== "v7"}
-                  title={t.modelV7Title}
-                  onClick={() => void setModelPrecision("v7")}
-                >
-                  {t.modelV7Label}
-                </button>
-                <button
-                  type="button"
-                  className={`st-model-opt${modelPrecision === "q8" ? " on" : ""}`}
-                  aria-pressed={modelPrecision === "q8"}
-                  disabled={modelSwitching && modelPrecision !== "q8"}
-                  title={t.modelQ8Title}
-                  onClick={() => {
-                    void setModelPrecision("q8").then(() => {
-                      if (lang === "en" && activePresetItem) pickVoicePreset(activePresetItem.id, "q8");
-                    });
-                  }}
-                >
-                  {t.modelQ8Label}
-                </button>
-                <button
-                  type="button"
-                  className={`st-model-opt${modelPrecision === "f16" ? " on" : ""}`}
-                  aria-pressed={modelPrecision === "f16"}
-                  disabled={modelSwitching && modelPrecision !== "f16"}
-                  title={t.modelF16Title}
-                  onClick={() => {
-                    void setModelPrecision("f16").then(() => {
-                      if (lang === "en" && activePresetItem) pickVoicePreset(activePresetItem.id, "f16");
-                    });
-                  }}
-                >
-                  {t.modelF16Label}
-                </button>
+            {/* Voice engine selector (English): Pure-Physics V7 (default, 0 B post-filter) vs V7z Stream */}
+            {!ipa && studioLang === "en" && (
+              <div className="st-model-row">
+                <span className="st-model-label">{t.modelQualityLabel}</span>
+                <div className="st-model-seg" role="group" aria-label={t.modelQualityLabel}>
+                  <button
+                    type="button"
+                    className={`st-model-opt${modelPrecision === "v7" ? " on" : ""}`}
+                    aria-pressed={modelPrecision === "v7"}
+                    disabled={modelSwitching && modelPrecision !== "v7"}
+                    title={t.modelV7Title}
+                    onClick={() => {
+                      void setModelPrecision("v7").then(() => {
+                        if (lang === "en" && activePresetItem) pickVoicePreset(activePresetItem.id, "v7");
+                      });
+                    }}
+                  >
+                    {t.modelV7Label}
+                  </button>
+                  <button
+                    type="button"
+                    className={`st-model-opt${modelPrecision === "q8" ? " on" : ""}`}
+                    aria-pressed={modelPrecision === "q8"}
+                    disabled={modelSwitching && modelPrecision !== "q8"}
+                    title={t.modelQ8Title}
+                    onClick={() => {
+                      void setModelPrecision("q8").then(() => {
+                        if (lang === "en" && activePresetItem) pickVoicePreset(activePresetItem.id, "q8");
+                      });
+                    }}
+                  >
+                    {t.modelQ8Label}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Quiet Emotion selector (English reading) */}
             {!ipa && studioLang === "en" && (

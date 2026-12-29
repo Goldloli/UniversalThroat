@@ -258,8 +258,6 @@ export interface StudioStrings {
   modelV7Title: string;
   modelQ8Label: string;
   modelQ8Title: string;
-  modelF16Label: string;
-  modelF16Title: string;
   backToHuman: string;
   creatureBreathe: string;
   creatureBreatheTitle: string;
@@ -505,8 +503,6 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modelV7Title: "默认 100% 纯物理 36-cell 1D FDTD 引擎（0 B 神经后处理，~12 MB 下载）",
     modelQ8Label: "V7z 流式 (12MB)",
     modelQ8Title: "纯物理声道 (RouteA_v12) + 零文本最小相位辐射补偿（12 MB，低延迟实时流式）",
-    modelF16Label: "SOTA FP16 (80MB)",
-    modelF16Title: "旧版 SOTA CHCV0008 满血 FP16 神经声腔（80 MB，首次需额外下载）", 
     backToHuman: "返回人声声道",
     creatureBreathe: "持续发声",
     creatureBreatheTitle: "保持气流持续发声，拖动下方物理参数实时塑形",
@@ -749,8 +745,6 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modelV7Title: "Default 100% pure-physics 36-cell 1D FDTD engine (0 B neural post-filter, ~12 MB download)",
     modelQ8Label: "V7z Stream (12MB)",
     modelQ8Title: "Streaming physical FDTD tract (RouteA_v12) + zero-text minimum-phase radiation filter (12 MB)",
-    modelF16Label: "SOTA FP16 (80MB)",
-    modelF16Title: "Legacy SOTA CHCV0008 full-precision FP16 neural cavity (80 MB one-time download)", 
     backToHuman: "Back to human voice",
     creatureBreathe: "Breathe",
     creatureBreatheTitle: "Keep breath on and shape the sound live with sliders",
@@ -993,8 +987,6 @@ const STRINGS: Record<UiLang, StudioStrings> = {
     modelV7Title: "デフォルト 100% 純物理 36-cell 1D FDTD エンジン（0 B ニューラル後処理・約12 MB）",
     modelQ8Label: "V7z 流式 (12MB)",
     modelQ8Title: "物理声道 (RouteA_v12) + ゼロテキスト最小位相放射補償（12 MB・低遅延リアルタイム合成）",
-    modelF16Label: "SOTA FP16 (80MB)",
-    modelF16Title: "旧 SOTA CHCV0008 フル精度 FP16 ニューラル声腔（80 MB 初回追加ダウンロード）", 
     backToHuman: "人声声道に戻る",
     creatureBreathe: "持続発声",
     creatureBreatheTitle: "気流を保ったまま下の物理パラメータでリアルタイム調整",

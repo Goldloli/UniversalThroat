@@ -79,7 +79,7 @@ export function DuetPage(props: { id: string }) {
       const [audio, ...teles] = await Promise.all([fetchOk(base + show.audio).then((r) => r.arrayBuffer()), ...show.voices.map((v) => fetchOk(base + v.tele).then((r) => r.arrayBuffer()))]);
       // the words: syllables as the CLI splits them (the pronouncing dictionary first, as it does)
       const melodies = await Promise.all(show.voices.map((v) => (v.melody ? fetchOk(base + v.melody).then((r) => r.json() as Promise<Melody>) : null)));
-      if (melodies.some(Boolean)) await g2p.load().catch(() => {});
+      if (melodies.some(Boolean)) await g2p.loadDict().catch(() => {});
       if (melodies.some((m) => m && !m.syllables && hasHan(m.lyrics))) await zh.load().catch(() => {});
       const words = melodies.map((m) => {
         if (!m) return null;
