@@ -62,13 +62,13 @@ interface SpeciesRef {
 }
 
 const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
-  // Calibrated directly against 48 kHz WASM + CHBC0002-v6 Hybrid-Phase Bio-Cavity canonical renders
+  // Calibrated directly against 48 kHz WASM + CHBC0002-v7 Hybrid-Phase Bio-Cavity canonical renders
   // (eliminating phantom bass cuts / treble boosts on cloned real dogs, cats, and songbirds).
   wolf: {
     f0Min: 50,
     f0Max: 1800,
     nominalPitch: 467,
-    nominalCentroid: 1180,
+    nominalCentroid: 1120,
     nominalRough: 0.30,
     nominalLtas: [-5.50, 27.00, 20.35, 1.00, -17.00, -25.85],
     primaryParam: "mouth",
@@ -890,23 +890,26 @@ export function extractAnimalClone(
     const flux = fFlux[fi];
 
     if (speciesId === "wolf") {
-      // Calibrated directly to bestiary_pairs / Bio-Cavity sweet spot (bark: mouth~0.51, tongue~0.52, rough~0.55, p~17;
-      // howl: mouth~0.31, tongue~0.22, rough~0.12, p~13.5) so cloned dogs sound full, rounded & photorealistic!
-      const onsetKick = isCanineBark ? clamp((flux - 0.24) * 1.1, 0, 1) * g : 0;
+      // Grounded in Stage 3 u*(t) physical inversion across 75 real canine barks & 48 howls:
+      // full jaw opening (0.22..0.88), chest-resonant bark pressure (22..27), dynamic tongue sweep
+      // (0.18..0.82), and pitch-adaptive roughness (cleaner tonal core on small high-F0 barks,
+      // richer pharyngeal/nasal chest resonance on deep large dogs).
+      const onsetKick = isCanineBark ? clamp((flux - 0.22) * 1.15, 0, 1) * g : 0;
+      const smallDog = clamp((p - 460) / 300, 0, 1);
       const mouth = isCanineBark
-        ? clamp(0.22 + 0.34 * g + 0.16 * clamp((cent - 600) / 2000, 0, 1) + 0.10 * onsetKick, 0.14, 0.74)
-        : clamp(0.18 + 0.24 * g + 0.14 * clamp((cent - 600) / 2000, 0, 1), 0.14, 0.56);
+        ? clamp(0.22 + 0.48 * Math.pow(g, 0.78) + 0.14 * clamp((cent - 600) / 2000, 0, 1) + 0.08 * onsetKick, 0.16, 0.88)
+        : clamp(0.18 + 0.28 * g + 0.14 * clamp((cent - 600) / 2000, 0, 1), 0.14, 0.62);
       const rough = isCanineBark
-        ? clamp(0.24 + 0.36 * clamp(1 - voic + 0.25 * flat, 0, 1) + 0.10 * onsetKick, 0.16, 0.64)
+        ? clamp((0.26 - 0.10 * smallDog) + (0.38 - 0.12 * smallDog) * clamp(1 - voic + 0.22 * flat, 0, 1) + 0.10 * onsetKick, 0.14, 0.68 - 0.16 * smallDog)
         : clamp(0.06 + 0.22 * clamp(1 - voic + 0.25 * flat, 0, 1), 0.04, 0.34);
       const tongue = isCanineBark
-        ? clamp(0.30 + 0.42 * clamp((cent - 650) / 1850, 0, 1), 0.18, 0.78)
+        ? clamp(0.20 + 0.44 * g + 0.20 * clamp((cent - 650) / 1850, 0, 1), 0.16, 0.84)
         : clamp(0.14 + 0.35 * clamp((cent - 650) / 1850, 0, 1), 0.10, 0.55);
       const nasal = isCanineBark
-        ? clamp(0.04 + 0.10 * clamp((p - 540) / 600, 0, 1), 0.03, 0.16)
+        ? clamp(0.12 - 0.06 * smallDog + 0.10 * clamp((cent - 900) / 1800, 0, 1), 0.04, 0.26)
         : clamp(0.10 + 0.20 * (1 - rough) * clamp((p - 460) / 550, 0, 1), 0.06, 0.32);
-      const pHi = isCanineBark ? ref.pressureHi : 15.2;
-      const pressure = clamp(ref.pressureLo + (pHi - ref.pressureLo) * g + 1.8 * onsetKick, ref.pressureLo, 21.5);
+      const pHi = isCanineBark ? 26.8 - 2.2 * smallDog : 15.8;
+      const pressure = clamp(ref.pressureLo + (pHi - ref.pressureLo) * Math.pow(g, 0.72) + 1.6 * onsetKick, ref.pressureLo, 27.5);
       dense.push({
         t,
         gate: g,
@@ -918,11 +921,13 @@ export function extractAnimalClone(
     } else if (speciesId === "cat") {
       const hissFrame = isCatHiss || (fHiRatio[fi] > 0.46 && voic < 0.30 && g > 0.15) ? clamp(0.65 + 0.35 * fHiRatio[fi], 0, 1) : 0;
       const purrFrame = isCatPurr ? 0.95 : purrDet.strength > 0.45 && cent < 1350 && g > 0.15 ? 0.48 : 0;
-      // Calibrated to bestiary_pairs / Bio-Cavity cat sweet spot (vowel~0.62, mouth~0.31, nasal~0.61, p~9.9)
-      const vowel = clamp(0.66 - fVowelRatio[fi] * 0.028, 0.24, 0.90);
-      const mouth = hissFrame > 0.4 ? 0.78 : purrFrame > 0.7 ? 0.04 : clamp(0.10 + 0.32 * g + 0.10 * (1 - vowel), 0.08, 0.54);
-      const nasal = hissFrame > 0.4 ? 0.02 : purrFrame > 0.7 ? 0.85 : clamp(0.32 + 0.45 * (1 - mouth), 0.24, 0.86);
-      const pressure = ref.pressureLo + (ref.pressureHi - ref.pressureLo) * g;
+      // Grounded in Stage 3 u*(t) feline meow inversion: wider expressive mouth opening (up to 0.72
+      // on bright sustained meows) and steady tail pressure support without harsh high-F0 squeal.
+      const vowel = clamp(0.66 - fVowelRatio[fi] * 0.028, 0.20, 0.90);
+      const gHold = Math.pow(g, 0.82);
+      const mouth = hissFrame > 0.4 ? 0.78 : purrFrame > 0.7 ? 0.04 : clamp(0.12 + 0.42 * gHold + 0.14 * (1 - vowel), 0.10, 0.72);
+      const nasal = hissFrame > 0.4 ? 0.02 : purrFrame > 0.7 ? 0.85 : clamp(0.24 + 0.48 * (1 - mouth), 0.16, 0.86);
+      const pressure = clamp(ref.pressureLo + (13.6 - ref.pressureLo) * gHold, ref.pressureLo, 13.8);
       dense.push({
         t,
         gate: g,
@@ -940,9 +945,10 @@ export function extractAnimalClone(
         },
       });
     } else {
-      // songbird: pure liquid whistling chirps (low drive, high OEC purity, smooth gape)
-      const drive = clamp(0.08 + 0.22 * clamp((1 - voic) * 0.60 + 0.50 * flat, 0, 1), 0.06, 0.38);
-      const purity = clamp(0.96 - drive * 0.35, 0.65, 0.96);
+      // songbird: pure liquid whistling chirps (low drive, high OEC purity, smooth open beak gape,
+      // keeping 34 simplified keys so rapid chirps never fragment into dry clicking!)
+      const drive = clamp(0.08 + 0.22 * clamp((1 - voic) * 0.60 + 0.50 * flat, 0, 1), 0.06, 0.36);
+      const purity = clamp(0.96 - drive * 0.34, 0.68, 0.96);
       const gape = clamp(0.32 + 0.28 * g + 0.16 * clamp((p - 1400) / 4600, 0, 1), 0.22, 0.78);
       const voices = fBiphonic[fi] > 0.44 ? 0.5 : 0.22;
       const pressure = ref.pressureLo + (ref.pressureHi - ref.pressureLo) * g;

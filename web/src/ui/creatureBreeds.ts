@@ -27,7 +27,7 @@ interface DogBarkPulse {
 
 /**
  * Build a multi-bark CallKey sequence aligned to real canine bark acoustics (`esc50` / `fsd_bark`
- * CHBC0002 manifold: crisp 26ms jaw snap, steady/arched 350–915 Hz bark pitch instead of low
+ * CHBC0002 manifold: crisp 24ms jaw snap, steady/arched 350–915 Hz bark pitch instead of low
  * growl drop, neutral tongue 0.46–0.56, and natural inter-bark cadence asymmetry).
  */
 function makeDogBarkKeys(pulses: DogBarkPulse[]): CallKey[] {
@@ -190,20 +190,21 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     name: { zh: "金毛 / 拉布拉多", en: "Golden / Labrador", ja: "ゴールデン / ラブ" },
     tag: { zh: "中大型·浑厚温暖", en: "Large · warm bark", ja: "大型・温厚" },
     showcaseCall: "bark",
-    showcasePitchRef: 435,
+    showcasePitchRef: 430,
     showcaseKeys: makeDogBarkKeys([
-      { t0: 0.05, dur: 0.180, f0Start: 390, f0Peak: 445, f0End: 385, mouth: 0.96, tongue: 0.47, roughOn: 0.58, roughMid: 0.48, roughOff: 0.55, press: 27.5, nasal: 0.03 },
-      { t0: 0.39, dur: 0.210, f0Start: 370, f0Peak: 430, f0End: 355, mouth: 0.98, tongue: 0.46, roughOn: 0.62, roughMid: 0.52, roughOff: 0.58, press: 28.0, nasal: 0.03 },
+      // Organic asymmetric greeting pair: brisk warm alert bark -> fuller, deeper resonant answering woof
+      { t0: 0.05, dur: 0.175, f0Start: 385, f0Peak: 452, f0End: 365, mouth: 0.95, tongue: 0.48, roughOn: 0.58, roughMid: 0.48, roughOff: 0.54, press: 27.2, nasal: 0.03 },
+      { t0: 0.41, dur: 0.235, f0Start: 355, f0Peak: 418, f0End: 315, mouth: 0.98, tongue: 0.45, roughOn: 0.63, roughMid: 0.53, roughOff: 0.60, press: 28.0, nasal: 0.04 },
     ]),
     body: {
-      tractScale: 1.04,
+      tractScale: 1.06,
       muzzleRatio: 1.02,
       pitchScale: 0.98,
       brightnessDb: -0.4,
-      roughnessBias: -0.06,
-      nasalBias: -0.06,
+      roughnessBias: -0.05,
+      nasalBias: -0.05,
       softness: 0.0,
-      eqGainsDb: [2.2, 2.4, 0.8, -0.6, -1.2, -1.4],
+      eqGainsDb: [2.4, 2.4, 0.8, -0.6, -1.2, -1.4],
     },
   },
   {
@@ -389,15 +390,63 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     name: { zh: "金丝雀 / 柳莺", en: "Canary / Warbler", ja: "カナリア / ウグイス" },
     tag: { zh: "清脆高音颤鸣", en: "Bright high trill", ja: "澄んだ高音トリル" },
     showcaseCall: "trill",
+    showcasePitchRef: 3600,
+    showcaseKeys: (() => {
+      // Authentic 2-phrase musical Canary song:
+      // Phrase 1: 3 crystal-clear liquid pitched whistles (curved arches, zero metallic buzz)
+      // Phrase 2: Fluid accelerating-decelerating sparkling canary trill resolving on a bright sweet bell note.
+      const keys: CallKey[] = [
+        { t: 0.0, v: { gate: 0.0, pitch: 2850, voices: 0.0, drive: 0.11, tension: 0.48, purity: 0.96, gape: 0.42, pressure: 0.66 } },
+        // Whistle 1: warm rising flute chirp
+        { t: 0.02, v: { gate: 0.0, pitch: 2880, drive: 0.11, purity: 0.96, gape: 0.42, pressure: 0.72 }, curve: "step" },
+        { t: 0.045, v: { gate: 0.80, pitch: 3180, gape: 0.52, pressure: 0.86 }, curve: "exp" },
+        { t: 0.145, v: { gate: 0.72, pitch: 3580, gape: 0.58, pressure: 0.78 }, curve: "exp" },
+        { t: 0.185, v: { gate: 0.0, pitch: 3340, gape: 0.36, pressure: 0.52 }, curve: "exp" },
+        // Whistle 2: expressive liquid canary arch
+        { t: 0.24, v: { gate: 0.0, pitch: 3620, drive: 0.11, gape: 0.46, pressure: 0.76 }, curve: "step" },
+        { t: 0.265, v: { gate: 0.86, pitch: 4180, gape: 0.62, pressure: 0.92 }, curve: "exp" },
+        { t: 0.34, v: { gate: 0.80, pitch: 4480, gape: 0.66, pressure: 0.86 }, curve: "exp" },
+        { t: 0.41, v: { gate: 0.62, pitch: 3820, gape: 0.52, pressure: 0.72 }, curve: "exp" },
+        { t: 0.455, v: { gate: 0.0, pitch: 3560, gape: 0.34, pressure: 0.50 }, curve: "exp" },
+        // Whistle 3: bright playful upbeat scoop into the trill
+        { t: 0.51, v: { gate: 0.0, pitch: 3920, drive: 0.12, gape: 0.48, pressure: 0.78 }, curve: "step" },
+        { t: 0.535, v: { gate: 0.84, pitch: 4680, gape: 0.64, pressure: 0.90 }, curve: "exp" },
+        { t: 0.61, v: { gate: 0.0, pitch: 4240, gape: 0.36, pressure: 0.54 }, curve: "exp" },
+      ];
+      // Phrase 2: 9 fluid musical canary trill sweeps (low drive = pure liquid whistles, no metallic rasp!)
+      let t = 0.68;
+      const n = 9;
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1);
+        const arch = 4 * u * (1 - u);
+        const per = 0.082 - 0.020 * arch + Math.sin(i * 2.1) * 0.004;
+        const fLo = 2950 + 360 * arch + Math.sin(i * 1.7) * 90;
+        const fHi = fLo * (1.28 + 0.14 * arch);
+        const amp = 0.56 + 0.34 * arch;
+        const pres = 0.70 + 0.24 * arch;
+        keys.push({ t, v: { gate: 0.0, pitch: fLo, drive: 0.13, purity: 0.95, gape: 0.42 + 0.16 * arch, pressure: pres }, curve: "step" });
+        keys.push({ t: t + per * 0.16, v: { gate: amp, pitch: fLo * 1.08, gape: 0.52 + 0.16 * arch }, curve: "exp" });
+        keys.push({ t: t + per * 0.58, v: { gate: amp * 0.86, pitch: fHi, gape: 0.62 + 0.12 * arch }, curve: "exp" });
+        keys.push({ t: t + per * 0.76, v: { gate: 0.0, pitch: fHi * 0.93, gape: 0.36 }, curve: "exp" });
+        t += per;
+      }
+      // Joyful sweet resolving canary bell whistle
+      t += 0.04;
+      keys.push({ t, v: { gate: 0.0, pitch: 4120, drive: 0.10, purity: 0.96, gape: 0.46, pressure: 0.76 }, curve: "step" });
+      keys.push({ t: t + 0.028, v: { gate: 0.82, pitch: 4820, gape: 0.62, pressure: 0.88 }, curve: "exp" });
+      keys.push({ t: t + 0.145, v: { gate: 0.58, pitch: 4520, gape: 0.50, pressure: 0.70 }, curve: "exp" });
+      keys.push({ t: t + 0.205, v: { gate: 0.0, pitch: 4220, gape: 0.32, pressure: 0.46 }, curve: "exp" });
+      return keys;
+    })(),
     body: {
-      tractScale: 0.84,
+      tractScale: 0.86,
       muzzleRatio: 1.0,
-      pitchScale: 1.20,
-      brightnessDb: 0.4,
-      roughnessBias: -0.22,
+      pitchScale: 1.15,
+      brightnessDb: 0.2,
+      roughnessBias: -0.24,
       nasalBias: 0.0,
-      softness: 0.40,
-      eqGainsDb: [-1.5, -1.0, -0.6, 1.2, 1.4, -0.5],
+      softness: 0.42,
+      eqGainsDb: [-1.5, -1.0, -0.6, 1.0, 1.2, -0.6],
     },
   },
   {
