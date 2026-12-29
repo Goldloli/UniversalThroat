@@ -19,6 +19,8 @@ usage: chimera <command> [args] [--float]
 
   render speech  <out> [\"ipa / ipa\"] [male|female|child]
   render text    <out> [\"English text.\"] [male|female|child] [--phones] [--profile file.json|preset:name]
+                 [--conformer [path]] [--semantic [path]] [--no-cavity] [--emotion neutral|happy|angry|sad|surprise]
+                 [--emotion-intensity 0.0..1.5]
   render texts   <jobs.json> <outdir> [--phones] [--jobs n] [--profile file.json|preset:name]
   render daemon  [--jobs n]  (stdin JSON protocol: persistent G2P + cached speech plans)
   render turkish <out> [\"Türkçe metin.\"] [male|female|child]
@@ -29,7 +31,9 @@ usage: chimera <command> [args] [--float]
                  --artic also writes the articulators at 100 Hz)
   render beatbox [outdir] [preset name | pattern] [male|female|child] [bpm] [bars]
   render creature [creatureId] [outdir]
+  render creature-call <species> <call-id|melody:name> <out> [--gain 1.0] [--tail 0.4] [--bpm 100] [--key-shift 0] [--bio-cavity [path]]
   render vowels  [male|female|child] [out]
+  list creatures [--json]
   syllables      \"lyrics\" [en|tr|fi]  (what the language front ends read: one JSON syllable per sung
                  note; tr/fi read Latin script as Turkish or Finnish)
   diagnose       [outdir]
@@ -46,9 +50,72 @@ Calibration writes the tables the engine embeds, in crates/chimera/src/phonetics
 /// The output rate of every render.
 pub const FS: f64 = 48000.0;
 
+fn has_data_marker(dir: &std::path::Path) -> bool {
+    dir.join("web").join("public").join("data").join("cmudict.txt.gz").is_file()
+}
+
+fn find_root_from(start: &std::path::Path) -> Option<std::path::PathBuf> {
+    for ancestor in start.ancestors() {
+        if has_data_marker(ancestor) {
+            return Some(ancestor.to_path_buf());
+        }
+    }
+    None
+}
+
+fn resolve_repo_root_with(
+    env_root: Option<&std::ffi::OsStr>,
+    exe_path: Option<&std::path::Path>,
+    cwd: Option<&std::path::Path>,
+    manifest_dir: &std::path::Path,
+) -> std::path::PathBuf {
+    if let Some(raw) = env_root.filter(|v| !v.is_empty()) {
+        return std::path::PathBuf::from(raw);
+    }
+    if let Some(exe) = exe_path {
+        let start = exe.parent().unwrap_or(exe);
+        if let Some(found) = find_root_from(start) {
+            return found;
+        }
+    }
+    if let Some(dir) = cwd {
+        if let Some(found) = find_root_from(dir) {
+            return found;
+        }
+    }
+    manifest_dir.join("..").join("..")
+}
+
+fn repo_root() -> &'static std::path::Path {
+    static ROOT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| {
+        let env_root = std::env::var_os("CHIMERA_ROOT");
+        let exe = std::env::current_exe().ok();
+        let cwd = std::env::current_dir().ok();
+        resolve_repo_root_with(
+            env_root.as_deref(),
+            exe.as_deref(),
+            cwd.as_deref(),
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        )
+    })
+}
+
 /// The repository root (data files and the generated tables are found from here).
+///
+/// Resolution order (cached once per process):
+/// 1. `CHIMERA_ROOT` environment variable
+/// 2. Ancestors of the running executable containing `web/public/data/cmudict.txt.gz`
+/// 3. Current working directory and its ancestors containing `web/public/data/cmudict.txt.gz`
+/// 4. Compile-time `CARGO_MANIFEST_DIR/../..` fallback
 pub fn repo_path(rel: &str) -> String {
-    format!("{}/../../{rel}", env!("CARGO_MANIFEST_DIR"))
+    let mut p = repo_root().to_path_buf();
+    for part in rel.split('/') {
+        if !part.is_empty() {
+            p.push(part);
+        }
+    }
+    p.to_string_lossy().into_owned()
 }
 
 /// Options shared by every command.
@@ -117,10 +184,12 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 "notes" => render::notes(&ctx, rest),
                 "beatbox" => render::beatbox(&ctx, rest),
                 "creature" => render::creature(&ctx, rest),
+                "creature-call" => render::creature_call(&ctx, rest),
                 "vowels" => render::vowels(&ctx, rest),
                 _ => Err(format!("unknown render kind {kind:?}\n\n{USAGE}")),
             }
         }
+        ["list", "creatures", ..] => render::list_creatures(&args[2..]),
         ["compare", "csd", ..] => compare::csd(&ctx, &args[2..]),
         ["diagnose", ..] => diagnose::run(&ctx, &args[1..]),
         ["syllables", text] => {
@@ -135,6 +204,10 @@ fn run(args: Vec<String>) -> Result<(), String> {
         ["calibrate", "vowels", ..] => calibrate::vowels(&args[2..]),
         ["calibrate", "consonants", ..] => calibrate::consonants(&args[2..]),
         ["calibrate", "speaker", ..] => calibrate::speaker(&args[2..]),
+        ["--version" | "-V", ..] => {
+            println!("chimera {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         ["help" | "--help" | "-h", ..] => {
             println!("{USAGE}");
             Ok(())
@@ -150,5 +223,72 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsStr;
+
+    fn mk_fake_repo(base: &std::path::Path) -> std::path::PathBuf {
+        let data = base.join("web").join("public").join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("cmudict.txt.gz"), b"stub").unwrap();
+        base.to_path_buf()
+    }
+
+    #[test]
+    fn resolves_env_exe_cwd_and_spaces() {
+        let tmp = std::env::temp_dir().join(format!(
+            "chimera root test {}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let repo = mk_fake_repo(&tmp.join("Universal Throat"));
+        let bin = repo.join("target").join("release").join("chimera");
+        std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
+        let unrelated = tmp.join("other dir");
+        std::fs::create_dir_all(&unrelated).unwrap();
+
+        // 1. Explicit CHIMERA_ROOT takes precedence.
+        let r_env = resolve_repo_root_with(
+            Some(OsStr::new(&repo)),
+            Some(&unrelated.join("chimera")),
+            Some(&unrelated),
+            std::path::Path::new("/nonexistent/crates/chimera-cli"),
+        );
+        assert_eq!(r_env, repo);
+
+        // 2. Relocated exe inside repo finds root even from unrelated cwd (ComfyUI case).
+        let r_exe = resolve_repo_root_with(
+            None,
+            Some(&bin),
+            Some(&unrelated),
+            std::path::Path::new("/nonexistent/crates/chimera-cli"),
+        );
+        assert_eq!(r_exe, repo);
+
+        // 3. Relocated exe outside repo finds root via cwd ancestors.
+        let sub = repo.join("examples");
+        std::fs::create_dir_all(&sub).unwrap();
+        let r_cwd = resolve_repo_root_with(
+            None,
+            Some(&unrelated.join("chimera")),
+            Some(&sub),
+            std::path::Path::new("/nonexistent/crates/chimera-cli"),
+        );
+        assert_eq!(r_cwd, repo);
+
+        // 4. Fallback to compile-time manifest dir when no marker found.
+        let r_fb = resolve_repo_root_with(
+            None,
+            Some(&unrelated.join("chimera")),
+            Some(&unrelated),
+            std::path::Path::new("/build/crates/chimera-cli"),
+        );
+        assert_eq!(r_fb, std::path::Path::new("/build/crates/chimera-cli/../.."));
+
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

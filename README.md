@@ -258,8 +258,9 @@ cd UniversalThroat
 Or invoke `chimera-cli` directly (output arg is a filename stem → `<stem>.wav`):
 ```bash
 cargo run --release -p chimera-cli -- render text speech "Every sound comes from air and geometry." female --conformer
-cargo run --release -p chimera-cli -- render text cloned "No samples. Just physics." female --conformer --profile speaker.voice.json
-cargo run --release -p chimera-cli -- render text speech_raw "Pure physics." male
+cargo run --release -p chimera-cli -- render text cloned "No samples. Just physics." male --conformer --profile examples/character_voices/iron_commander.voice.json
+cargo run --release -p chimera-cli -- render creature-call wolf howl wolf_howl --bio-cavity
+python3 examples/character_voices/render_scene.py  # 6 distinct ~400 B character voices + mixed scene_mix.wav
 ```
 
 <a id="rest-api"></a>

@@ -793,6 +793,30 @@ def create_app(
     custom_voices: dict[str, dict[str, Any]] = {}
     voices_lock = threading.Lock()
 
+    # Preload built-in 6-character voice pack (examples/character_voices/*.voice.json)
+    # before voice_store so user-saved voices with the same ID always take precedence.
+    char_pack_dir = REPO / "examples" / "character_voices"
+    if char_pack_dir.is_dir():
+        for p in sorted(char_pack_dir.glob("*.voice.json")):
+            try:
+                obj = json.loads(p.read_text(encoding="utf-8"))
+                vid = p.name.removesuffix(".voice.json")
+                if isinstance(obj, dict):
+                    if isinstance(obj.get("profile"), dict):
+                        custom_voices[vid] = obj
+                    else:
+                        clean_p, _mix, bname = normalize_profile_base(obj, "male")
+                        custom_voices[vid] = {
+                            "id": vid,
+                            "name": str(obj.get("name") or vid),
+                            "body": bname,
+                            "profile": clean_p,
+                            "f0_hz": obj.get("f0Hz"),
+                            "source": "character_pack",
+                        }
+            except Exception:
+                pass
+
     # Reload any previously saved custom voices from voice_store
     for p in sorted(voice_store.glob("*.voice.json")):
         try:

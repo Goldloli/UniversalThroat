@@ -36,7 +36,19 @@ In SillyTavern, open **Extensions (cube icon) → TTS**:
 
 ---
 
-## 3. Give Any Character a Custom ~700 B Cloned Voice
+## 3. Built-in 6-Character Physical Voice Pack (`~400 B` each)
+
+The server auto-preloads 6 original character vocal-tract profiles from [`examples/character_voices/`](../examples/character_voices/README.md):
+
+```text
+iron_commander,velvet_rogue,arcane_scholar,bright_companion,cyber_dispatcher,young_alchemist
+```
+
+Append any of these IDs to SillyTavern's **Available Voices** list (or paste [`examples/character_voices/sillytavern_voicemap.json`](../examples/character_voices/sillytavern_voicemap.json) into **Voice Map**), or render the full 6-character audio reel locally via `python3 examples/character_voices/render_scene.py`.
+
+---
+
+## 4. Give Any Character a Custom ~700 B Cloned Voice
 
 Register a 2–15 second reference clip locally (zero audio samples stored in the engine — only 87 physical vocal-tract geometry parameters):
 

@@ -7,6 +7,8 @@ use chimera::anatomy::human::{ArticKey, ArticPatch, BodyMix, N_ARTIC};
 use chimera::analysis::pitch::{YinOpts, yin_pitch};
 use chimera::control::beat_player::BeatPlayer;
 use chimera::control::score::{Blended, ControlKey, Gesture, GestureScore, N_CONTROL, Targets};
+use chimera::creatures::bio_cavity::BioCavityWeights;
+use chimera::creatures::song::{CreatureNote, CreatureSongOpts};
 use chimera::creatures::types::ParamRole;
 use chimera::creatures::voice::CreatureVoice;
 use chimera::creatures::{CREATURES, creature_by_id};
@@ -802,6 +804,7 @@ pub fn say(g: &EnglishG2P, text: &str, body_name: &str) -> Result<Spoken, String
 }
 
 /// Say `text` with an optional physical [`VoiceProfile`] and Copy-Synthesis alignment overrides.
+#[allow(dead_code)]
 pub fn say_with_profile(
     g: &EnglishG2P,
     text: &str,
@@ -2301,7 +2304,7 @@ pub fn daemon(ctx: &Ctx, a: &[String]) -> Result<(), String> {
 }
 
 /// English text through G2P and the phrase planner.
-/// `render text <out> ["Text."] [body] [--phones] [--profile file.json|preset:name] [--emotion neutral|happy|angry|sad|surprise] [--emotion-intensity 0.0..1.5]`
+/// `render text <out> ["Text."] [body] [--phones] [--profile file.json|preset:name] [--conformer [path]] [--semantic [path]] [--no-cavity] [--emotion neutral|happy|angry|sad|surprise] [--emotion-intensity 0.0..1.5]`
 pub fn text(ctx: &Ctx, a: &[String]) -> Result<(), String> {
     let mut pos: Vec<&str> = Vec::new();
     let mut phones = false;
@@ -2313,6 +2316,14 @@ pub fn text(ctx: &Ctx, a: &[String]) -> Result<(), String> {
         if a[i] == "--phones" {
             phones = true;
             i += 1;
+        } else if a[i] == "--no-cavity" {
+            i += 1;
+        } else if a[i] == "--conformer" || a[i] == "--semantic" {
+            if i + 1 < a.len() && !a[i + 1].starts_with("--") {
+                i += 2;
+            } else {
+                i += 1;
+            }
         } else if a[i] == "--profile" && i + 1 < a.len() {
             profile_spec = Some(a[i + 1].as_str());
             i += 2;
@@ -2349,6 +2360,7 @@ pub fn text(ctx: &Ctx, a: &[String]) -> Result<(), String> {
         })?),
         None => None,
     };
+    let renderer = ConformerState::launch(a)?;
     let g = g2p()?;
     let t = Instant::now();
     let mix = body_mix(body_name)?;
@@ -2357,7 +2369,22 @@ pub fn text(ctx: &Ctx, a: &[String]) -> Result<(), String> {
         emotion_intensity,
         ..Default::default()
     });
-    let s = say_with_profile(&g, text, mix, profile.as_ref(), align.as_ref())?;
+    let raw_phrases = g.to_phrases(text);
+    let phrases = if renderer.model.is_some() {
+        chimera::phonetics::conformer::refine_english_phrases_for_neural(&raw_phrases)
+    } else {
+        raw_phrases
+    };
+    let s = say_phrases_with_profile_and_conformer(
+        &phrases,
+        mix,
+        true,
+        profile.as_ref(),
+        align.as_ref(),
+        renderer.model.as_ref(),
+        None,
+        renderer.no_cavity,
+    )?;
     let ms = ms_since(t);
     println!("{}", s.shown);
     let file = wav_name(name);
@@ -3007,6 +3034,226 @@ pub fn creature(ctx: &Ctx, a: &[String]) -> Result<(), String> {
         fixed(peak(&out), 3)
     );
     println!("  {pitch_report}");
+    Ok(())
+}
+
+const CREATURE_MELODIES: &[(&str, &[(f64, f64)])] = &[
+    ("twinkle", &[
+        (60.0, 1.0), (60.0, 1.0), (67.0, 1.0), (67.0, 1.0),
+        (69.0, 1.0), (69.0, 1.0), (67.0, 2.0),
+        (65.0, 1.0), (65.0, 1.0), (64.0, 1.0), (64.0, 1.0),
+        (62.0, 1.0), (62.0, 1.0), (60.0, 2.0),
+    ]),
+    ("ode", &[
+        (64.0, 1.0), (64.0, 1.0), (65.0, 1.0), (67.0, 1.0),
+        (67.0, 1.0), (65.0, 1.0), (64.0, 1.0), (62.0, 1.0),
+        (60.0, 1.0), (60.0, 1.0), (62.0, 1.0), (64.0, 1.0),
+        (64.0, 1.5), (62.0, 0.5), (62.0, 2.0),
+    ]),
+    ("jingle", &[
+        (64.0, 1.0), (64.0, 1.0), (64.0, 2.0),
+        (64.0, 1.0), (64.0, 1.0), (64.0, 2.0),
+        (64.0, 1.0), (67.0, 1.0), (60.0, 1.5), (62.0, 0.5), (64.0, 3.0),
+    ]),
+    ("birthday", &[
+        (60.0, 0.75), (60.0, 0.25), (62.0, 1.0), (60.0, 1.0), (65.0, 1.0), (64.0, 2.0),
+        (60.0, 0.75), (60.0, 0.25), (62.0, 1.0), (60.0, 1.0), (67.0, 1.0), (65.0, 2.0),
+    ]),
+    ("lamb", &[
+        (64.0, 1.0), (62.0, 1.0), (60.0, 1.0), (62.0, 1.0),
+        (64.0, 1.0), (64.0, 1.0), (64.0, 2.0),
+        (62.0, 1.0), (62.0, 1.0), (62.0, 2.0),
+        (64.0, 1.0), (67.0, 1.0), (67.0, 2.0),
+    ]),
+    ("penta", &[
+        (60.0, 0.75), (62.0, 0.75), (64.0, 0.75), (67.0, 0.75),
+        (69.0, 0.75), (72.0, 1.5), (69.0, 0.75), (67.0, 0.75),
+        (64.0, 0.75), (62.0, 0.75), (60.0, 1.5),
+    ]),
+];
+
+/// List all registered living species, their built-in calls, and built-in melodies.
+/// `list creatures [--json]`
+pub fn list_creatures(a: &[String]) -> Result<(), String> {
+    let as_json = a.iter().any(|s| s == "--json");
+    let melody_names: Vec<&str> = CREATURE_MELODIES.iter().map(|(k, _)| *k).collect();
+    if as_json {
+        let items: Vec<_> = CREATURES
+            .iter()
+            .map(|c| {
+                let calls: Vec<_> = c
+                    .calls
+                    .iter()
+                    .map(|call| serde_json::json!({ "id": call.id, "name": call.name }))
+                    .collect();
+                serde_json::json!({
+                    "id": c.id,
+                    "name": c.name,
+                    "calls": calls,
+                    "melodies": melody_names,
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&items).map_err(|e| e.to_string())?
+        );
+    } else {
+        for c in CREATURES.iter() {
+            let calls: Vec<&str> = c.calls.iter().map(|call| call.id).collect();
+            println!("{:<10} ({}) — calls: {}", c.id, c.name, calls.join(", "));
+        }
+        println!("melodies: {}", melody_names.join(", "));
+    }
+    Ok(())
+}
+
+/// Render a single clean creature call or sung melody (zero calibration drone).
+/// `render creature-call <species> <call-id|melody:name> <out> [--gain 1.0] [--tail 0.4] [--bpm 100] [--key-shift 0] [--bio-cavity [path]]`
+pub fn creature_call(ctx: &Ctx, a: &[String]) -> Result<(), String> {
+    let mut pos: Vec<&str> = Vec::new();
+    let mut gain = 1.0_f64;
+    let mut tail = 0.4_f64;
+    let mut bpm = 100.0_f64;
+    let mut key_shift = 0.0_f64;
+    let mut bio_cavity_path: Option<String> = None;
+    let mut i = 0;
+    while i < a.len() {
+        match a[i].as_str() {
+            "--gain" if i + 1 < a.len() => {
+                gain = a[i + 1]
+                    .parse::<f64>()
+                    .map_err(|_| format!("bad --gain {:?}", a[i + 1]))?
+                    .clamp(0.05, 4.0);
+                i += 2;
+            }
+            "--tail" if i + 1 < a.len() => {
+                tail = a[i + 1]
+                    .parse::<f64>()
+                    .map_err(|_| format!("bad --tail {:?}", a[i + 1]))?
+                    .clamp(0.0, 3.0);
+                i += 2;
+            }
+            "--bpm" if i + 1 < a.len() => {
+                bpm = a[i + 1]
+                    .parse::<f64>()
+                    .map_err(|_| format!("bad --bpm {:?}", a[i + 1]))?
+                    .clamp(30.0, 260.0);
+                i += 2;
+            }
+            "--key-shift" if i + 1 < a.len() => {
+                key_shift = a[i + 1]
+                    .parse::<f64>()
+                    .map_err(|_| format!("bad --key-shift {:?}", a[i + 1]))?
+                    .clamp(-24.0, 24.0);
+                i += 2;
+            }
+            "--bio-cavity" => {
+                if i + 1 < a.len() && !a[i + 1].starts_with("--") {
+                    bio_cavity_path = Some(a[i + 1].clone());
+                    i += 2;
+                } else {
+                    bio_cavity_path = Some(repo_path("web/public/data/bio-cavity.chbc.gz"));
+                    i += 1;
+                }
+            }
+            _ => {
+                pos.push(a[i].as_str());
+                i += 1;
+            }
+        }
+    }
+    let species = pos.first().copied().ok_or_else(|| {
+        "usage: chimera render creature-call <species> <call-id|melody:name> <out> [--gain 1.0] [--tail 0.4] [--bpm 100] [--key-shift 0] [--bio-cavity [path]]".to_string()
+    })?;
+    let def = creature_by_id(species).ok_or_else(|| {
+        format!(
+            "unknown creature {species:?}; have {}",
+            CREATURES.iter().map(|c| c.id).collect::<Vec<_>>().join(", ")
+        )
+    })?;
+    let target = pos
+        .get(1)
+        .copied()
+        .or_else(|| def.calls.first().map(|c| c.id))
+        .ok_or_else(|| format!("creature {species:?} has no built-in calls"))?;
+    let out_stem = pos.get(2).copied().unwrap_or("out/creature-call");
+
+    let mut v = CreatureVoice::new(def, FS, &[]);
+    if let Some(bc_path) = bio_cavity_path {
+        let bytes = if bc_path.ends_with(".gz") {
+            gunzip_bytes(&bc_path)?
+        } else {
+            std::fs::read(&bc_path).map_err(|e| format!("{bc_path}: {e}"))?
+        };
+        let weights = BioCavityWeights::from_bytes(&bytes)?;
+        v.set_bio_cavity_weights(Some(weights));
+        v.set_bio_cavity_enabled(true);
+    }
+
+    let t = Instant::now();
+    let dur_sec = if let Some(melody_name) = target.strip_prefix("melody:") {
+        let pairs = CREATURE_MELODIES
+            .iter()
+            .find(|(k, _)| *k == melody_name)
+            .map(|(_, p)| *p)
+            .ok_or_else(|| {
+                format!(
+                    "unknown melody {melody_name:?}; have {}",
+                    CREATURE_MELODIES
+                        .iter()
+                        .map(|(k, _)| *k)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })?;
+        let notes: Vec<CreatureNote> = pairs
+            .iter()
+            .map(|&(midi, beats)| CreatureNote { midi, beats })
+            .collect();
+        let total_beats: f64 = notes.iter().map(|n| n.beats).sum();
+        if !v.play_song(&notes, CreatureSongOpts { bpm, key_shift }) {
+            return Err(format!("melody {melody_name:?} produced an empty plan"));
+        }
+        (total_beats * 60.0 / bpm) + tail + 0.35
+    } else {
+        let call = def.calls.iter().find(|c| c.id == target).ok_or_else(|| {
+            format!(
+                "unknown call {target:?} for {species}; have {} (or melody:twinkle|ode|jingle|birthday|lamb|penta)",
+                def.calls.iter().map(|c| c.id).collect::<Vec<_>>().join(", ")
+            )
+        })?;
+        v.play_call_id(call.id, None, 1.0);
+        call.keys.last().map(|k| k.t).unwrap_or(1.0) + tail
+    };
+
+    let latency = v.bio_cavity_latency_samples();
+    let n = (js_round(dur_sec * FS) as usize).max(128) + latency;
+    let mut out = vec![0.0_f32; n];
+    for block in out.chunks_mut(128) {
+        v.render(block);
+    }
+    let slice = if latency < out.len() {
+        &mut out[latency..]
+    } else {
+        &mut out[..]
+    };
+    if (gain - 1.0).abs() > 1e-6 {
+        let g = gain as f32;
+        for s in slice.iter_mut() {
+            *s = (*s * g).clamp(-1.0, 1.0);
+        }
+    }
+    let file = wav_name(out_stem);
+    ctx.write_wav(&file, slice)?;
+    println!(
+        "{} ({}): {} s in {} ms  peak {} -> {file}",
+        def.name,
+        target,
+        fixed(slice.len() as f64 / FS, 2),
+        fixed(ms_since(t), 0),
+        fixed(peak(slice), 3)
+    );
     Ok(())
 }
 

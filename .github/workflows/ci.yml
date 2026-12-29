@@ -41,3 +41,6 @@ jobs:
 
       - name: Verify 16–96 kHz sample-rate stability (chimera)
         run: cargo test --release -p chimera --test engine the_voice_holds
+
+      - name: Verify portable CLI unit tests (chimera-cli)
+        run: cargo test --release -p chimera-cli --bins
