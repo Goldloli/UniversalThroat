@@ -7,7 +7,7 @@ Every benchmark, test, and acoustic proof in this walkthrough is reproducible lo
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh
+./tools/quickstart.sh
 ```
 
 ---
@@ -128,10 +128,10 @@ git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
 
 # 1. Native Rust CLI (renders 48 kHz speech.wav in pure physics)
-./quickstart.sh
+./tools/quickstart.sh
 
 # 2. Drop-in OpenAI-compatible local TTS server (:8780, works with Open WebUI)
-./quickstart.sh --serve
+./tools/quickstart.sh --serve
 
 # 3. Cross-platform DAW instrument plugin (CLAP / VST3 / AU)
 cargo build --profile plugin -p chimera-plugin

@@ -1,9 +1,9 @@
 ﻿# Universal Throat — Windows PowerShell Quickstart (zero Rust required via verified v2.0.1 binary)
 #
 # Usage:
-#   .\quickstart.ps1
-#   .\quickstart.ps1 -Text "Every sound comes from air and geometry."
-#   .\quickstart.ps1 -Serve
+#   .\tools\quickstart.ps1
+#   .\tools\quickstart.ps1 -Text "Every sound comes from air and geometry."
+#   .\tools\quickstart.ps1 -Serve
 param(
     [string]$Text = "Every sound here is air moving through a simulated throat.",
     [string]$OutStem = "quickstart",
@@ -12,7 +12,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $Root
 $env:CHIMERA_ROOT = $Root
 
@@ -67,5 +67,5 @@ Write-Host ""
 Write-Host "Done! Wrote $OutFile ($Size bytes)."
 Write-Host "Next steps:"
 Write-Host "  • 6-character + wolf howl reel:       python examples\character_voices\render_scene.py --bin `"$Bin`""
-Write-Host "  • OpenAI-compatible local TTS server: .\quickstart.ps1 -Serve"
+Write-Host "  • OpenAI-compatible local TTS server: .\tools\quickstart.ps1 -Serve"
 Write-Host "  • ComfyUI 0-VRAM custom nodes:        see docs\comfyui.md"

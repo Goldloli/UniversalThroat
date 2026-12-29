@@ -47,7 +47,7 @@ def find_chimera_bin() -> Path:
         return Path(which)
 
     raise SystemExit(
-        "chimera binary not found. Run `./quickstart.sh` (downloads prebuilt binary or builds via cargo) "
+        "chimera binary not found. Run `./tools/quickstart.sh` (downloads prebuilt binary or builds via cargo) "
         "or `cargo build --release -p chimera-cli` first."
     )
 

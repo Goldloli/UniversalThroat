@@ -1,13 +1,13 @@
 # Give your local Open WebUI a 100% offline, zero-GPU physical voice backend.
 # Usage:
-#   docker compose -f docker-compose.openwebui.yml up --build
+#   docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 # Then open http://localhost:3000 (Open WebUI) and http://localhost:8780/docs (Universal Throat Swagger).
 
 services:
   universal-throat:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: tools/docker/Dockerfile
     container_name: universal-throat-tts
     ports:
       - "8780:8780"

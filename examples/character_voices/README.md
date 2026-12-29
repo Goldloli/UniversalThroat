@@ -4,7 +4,7 @@ Six original, zero-sample vocal-tract geometry presets spanning 96 Hz–252 Hz. 
 
 Each file works identically across:
 - **`chimera` CLI** (`--profile examples/character_voices/<name>.voice.json`)
-- **OpenAI-compatible API / Open WebUI / SillyTavern** (auto-preloaded on `./quickstart.sh --serve`)
+- **OpenAI-compatible API / Open WebUI / SillyTavern** (auto-preloaded on `./tools/quickstart.sh --serve`)
 - **ComfyUI** (`UniversalThroatSpeak` custom node)
 - **Browser 3D Studio** (`https://noizai.github.io/universal-throat/`)
 
@@ -26,7 +26,7 @@ python3 examples/character_voices/render_scene.py
 
 ## Use in SillyTavern
 
-1. Start `./quickstart.sh --serve` (all 6 IDs load automatically on `/v1/voices`).
+1. Start `./tools/quickstart.sh --serve` (all 6 IDs load automatically on `/v1/voices`).
 2. Add to **Available Voices**:
    ```text
    iron_commander,velvet_rogue,arcane_scholar,bright_companion,cyber_dispatcher,young_alchemist

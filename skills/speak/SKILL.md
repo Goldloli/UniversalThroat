@@ -22,7 +22,7 @@ Clone Universal Throat shallowly (saves ~420 MB) and build the release CLI once:
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh
+./tools/quickstart.sh
 ```
 
 *(Requires Rust `cargo` from https://rustup.rs. No Python packages, GPU, or API keys are needed for native CLI rendering.)*
@@ -80,7 +80,7 @@ python3 examples/batch_npc_voices.py
 ### 4. Local OpenAI-Compatible TTS Server (for Open WebUI / Voice Agents)
 
 ```bash
-./quickstart.sh --serve   # Serves POST http://127.0.0.1:8780/v1/audio/speech (Swagger at /docs)
+./tools/quickstart.sh --serve   # Serves POST http://127.0.0.1:8780/v1/audio/speech (Swagger at /docs)
 ```
 
 > **Need the legacy v1 cloud/Kokoro SRT workflow?** Preserved untouched on the `v1-legacy` branch (`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`).

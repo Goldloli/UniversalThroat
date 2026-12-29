@@ -250,7 +250,7 @@
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh                                  # 编译 chimera-cli 并合成首段 quickstart.wav
+./tools/quickstart.sh                                  # 编译 chimera-cli 并合成首段 quickstart.wav
 ```
 
 ### 2. 兼容 OpenAI 格式的本地 TTS API & Open WebUI（零 GPU）
@@ -258,10 +258,10 @@ cd UniversalThroat
 
 ```bash
 # 方式 A：原生启动（自动安装 tools/api-server/requirements.txt）
-./quickstart.sh --serve
+./tools/quickstart.sh --serve
 
 # 方式 B：一条命令启动 Docker Compose（含 Open WebUI，访问 http://localhost:3000）
-docker compose -f docker-compose.openwebui.yml up --build
+docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
 
 ```bash

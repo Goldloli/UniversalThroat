@@ -248,7 +248,7 @@ CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\te
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh                                  # chimera-cli をビルドし quickstart.wav を生成
+./tools/quickstart.sh                                  # chimera-cli をビルドし quickstart.wav を生成
 ```
 
 <a id="rest-api"></a>
@@ -257,10 +257,10 @@ cd UniversalThroat
 
 ```bash
 # 方法 A：ローカル起動（tools/api-server/requirements.txt を自動導入）
-./quickstart.sh --serve
+./tools/quickstart.sh --serve
 
 # 方法 B：Docker Compose で Open WebUI と一括起動（http://localhost:3000）
-docker compose -f docker-compose.openwebui.yml up --build
+docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
 
 ```bash

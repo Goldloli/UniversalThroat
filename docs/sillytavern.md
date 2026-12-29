@@ -9,10 +9,10 @@ Give your [SillyTavern](https://github.com/SillyTavern/SillyTavern) characters *
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh --serve
+./tools/quickstart.sh --serve
 ```
 
-*(Requires Rust `cargo`, Python 3, and `ffmpeg` for SillyTavern's `mp3` audio requests. Or run `docker build -t universal-throat . && docker run -p 8780:8780 universal-throat`, which includes `ffmpeg`.)*
+*(Requires Rust `cargo`, Python 3, and `ffmpeg` for SillyTavern's `mp3` audio requests. Or run `docker build -f tools/docker/Dockerfile -t universal-throat . && docker run -p 8780:8780 universal-throat`, which includes `ffmpeg`.)*
 
 ---
 

@@ -9,7 +9,7 @@ Give your local LLM in [Open WebUI](https://docs.openwebui.com/features/voice/te
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-docker compose -f docker-compose.openwebui.yml up --build
+docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
 
 - **Open WebUI:** `http://localhost:3000` (pre-wired to `http://universal-throat:8780/v1`)
@@ -24,7 +24,7 @@ docker compose -f docker-compose.openwebui.yml up --build
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh --serve
+./tools/quickstart.sh --serve
 ```
 
 *(Requires Rust `cargo` + Python 3; installs `tools/api-server/requirements.txt` automatically. Install `ffmpeg` if you want `mp3` transcoding in addition to `wav`.)*

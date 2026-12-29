@@ -34,7 +34,7 @@ RELEASE_ASSETS: dict[str, tuple[str, str]] = {
     "windows-x86_64": (f"chimera-{RELEASE_TAG}-windows-x86_64.zip", "6dc024eed15068d7d9e1dac82a9e41cf1c1415ab093fe9ce1cf87fc339ba0b39"),
 }
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 CACHE_DIR = Path(__file__).resolve().parent / ".bin"
 _DOWNLOAD_LOCK = threading.Lock()
 

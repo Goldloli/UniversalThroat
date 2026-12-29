@@ -253,8 +253,8 @@ Prebuilt `chimera` binaries (`linux-x86_64`, `macos-arm64`, `macos-x86_64`, `win
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh                                  # macOS / Linux / Git Bash -> quickstart.wav
-# Windows PowerShell: .\quickstart.ps1
+./tools/quickstart.sh                                  # macOS / Linux / Git Bash -> quickstart.wav
+# Windows PowerShell: .\tools\quickstart.ps1
 ```
 
 Or invoke `chimera-cli` directly (output arg is a filename stem → `<stem>.wav`):
@@ -271,10 +271,10 @@ Drop-in replacement for OpenAI `/v1/audio/speech` with interactive Swagger UI at
 
 ```bash
 # Option A: Native local server (installs tools/api-server/requirements.txt automatically)
-./quickstart.sh --serve
+./tools/quickstart.sh --serve
 
 # Option B: One-command Docker Compose with Open WebUI (http://localhost:3000)
-docker compose -f docker-compose.openwebui.yml up --build
+docker compose -f tools/docker/docker-compose.openwebui.yml up --build
 ```
 
 ```python

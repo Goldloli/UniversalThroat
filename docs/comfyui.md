@@ -35,7 +35,7 @@ Search **`Universal Throat`** in **ComfyUI-Manager → Custom Nodes Manager** an
 
 No network calls or builds happen at ComfyUI startup. On first node execution:
 1. Checks `CHIMERA_BIN` env var → `<repo>/target/release/chimera` → verified cached `v2.0.1` binary → `chimera` on `PATH`.
-2. If not found locally and **`allow_auto_download`** is enabled (and `UT_COMFY_OFFLINE` is not set), downloads the official prebuilt `v2.0.1` archive from [`babysor/UniversalThroat` Releases](https://github.com/babysor/UniversalThroat/releases/tag/v2.0.1), **verifies its pinned 64-char SHA-256 digest** before extraction, and caches it under `universal_throat_comfy/.bin/`.
+2. If not found locally and **`allow_auto_download`** is enabled (and `UT_COMFY_OFFLINE` is not set), downloads the official prebuilt `v2.0.1` archive from [`babysor/UniversalThroat` Releases](https://github.com/babysor/UniversalThroat/releases/tag/v2.0.1), **verifies its pinned 64-char SHA-256 digest** before extraction, and caches it under `tools/comfyui/.bin/`.
 3. **Offline / Air-gapped / Source-build mode:** Set `UT_COMFY_OFFLINE=1` (or set `allow_auto_download = False`), then either run `cargo build --release -p chimera-cli` inside `custom_nodes/UniversalThroat` or point `CHIMERA_BIN` to a manually downloaded binary.
 
 ---
@@ -43,5 +43,5 @@ No network calls or builds happen at ComfyUI startup. On first node execution:
 ## Drag-and-Drop Workflows
 
 Drop either JSON directly onto your ComfyUI canvas (uses only built-in `PreviewAudio`):
-- [`universal_throat_comfy/workflows/creature_foley_beatbox.json`](../universal_throat_comfy/workflows/creature_foley_beatbox.json) — Wolf howl + singing cat (`melody:twinkle`) + FDTD vocal beatbox
-- [`universal_throat_comfy/workflows/zero_vram_character_dialogue.json`](../universal_throat_comfy/workflows/zero_vram_character_dialogue.json) — Multi-character zero-VRAM dialogue (`iron_commander` + `velvet_rogue`)
+- [`tools/comfyui/workflows/creature_foley_beatbox.json`](../tools/comfyui/workflows/creature_foley_beatbox.json) — Wolf howl + singing cat (`melody:twinkle`) + FDTD vocal beatbox
+- [`tools/comfyui/workflows/zero_vram_character_dialogue.json`](../tools/comfyui/workflows/zero_vram_character_dialogue.json) — Multi-character zero-VRAM dialogue (`iron_commander` + `velvet_rogue`)

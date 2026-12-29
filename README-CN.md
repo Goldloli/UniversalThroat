@@ -28,10 +28,10 @@
 # 1. 浅克隆（跳过历史大包，省约 420 MB）并 30 秒生成本地 WAV
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh
+./tools/quickstart.sh
 
 # 2. 启动 OpenAI 兼容本地 TTS 服务（支持 Open WebUI 零 GPU 接入，详见 docs/open-webui.md）
-./quickstart.sh --serve
+./tools/quickstart.sh --serve
 
 # 3. 批量生成游戏 NPC 多角色台词 + 生物音效包（离线并行）
 python3 examples/batch_npc_voices.py

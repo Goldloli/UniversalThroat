@@ -5,13 +5,13 @@ so ComfyUI startup stays instant (<5 ms) and non-PyTorch environments are unaffe
 """
 
 try:
-    from .universal_throat_comfy.nodes import (
+    from .tools.comfyui.nodes import (
         UniversalThroatBeatbox,
         UniversalThroatCreature,
         UniversalThroatSpeak,
     )
 except ImportError:  # direct unit test execution outside ComfyUI package loader
-    from universal_throat_comfy.nodes import (
+    from tools.comfyui.nodes import (
         UniversalThroatBeatbox,
         UniversalThroatCreature,
         UniversalThroatSpeak,
