@@ -37,6 +37,8 @@ pub mod voice {
     pub mod human_airway;
     pub mod human_voice;
     pub mod profile;
+    pub mod unified36;
+    pub mod v7_planner;
 }
 
 pub mod analysis {

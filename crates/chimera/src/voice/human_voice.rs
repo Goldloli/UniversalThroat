@@ -1423,6 +1423,35 @@ fn route_a_v12_v2_tuning(w: f64) -> SpokenV2Tuning {
     }
 }
 
+/// Synchronized post-control, post-contact pure-physics trace for offline GPU solver parity.
+/// Never allocated or populated on the real-time `render()` path.
+#[derive(Clone, Debug, Default)]
+pub struct PhysicsTrace {
+    pub fs_out: f64,
+    pub oversample: usize,
+    pub ctrl_every: usize,
+    pub ctrl_hz: f64,
+    pub n_ph: usize,
+    pub n_or: usize,
+    pub n_ctrl: usize,
+    pub ag_96k: Vec<f32>,
+    pub ctrl_rows: Vec<f32>,
+    pub aux_rows: Vec<f32>,
+}
+
+impl PhysicsTrace {
+    pub const EXTRA_COLS: usize = 13;
+    pub const AUX_EXTRA_COLS: usize = 12;
+
+    pub fn row_width(&self) -> usize {
+        self.n_ph + self.n_or + Self::EXTRA_COLS
+    }
+
+    pub fn aux_width(&self) -> usize {
+        2 * (self.n_ph + self.n_or) + Self::AUX_EXTRA_COLS
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct HumanVoice {
     pub fs_out: f64,
@@ -3132,6 +3161,200 @@ impl HumanVoice {
         if self.score.size() == 0 {
             g.vibrato_depth = s.vibrato_depth;
             g.effort = effort_at(s.pressure);
+        }
+    }
+
+    /// Mirror of `render()` that captures synchronized post-contact controls at `ctrl_hz` (750 Hz)
+    /// and exact `glottis.next()` / `two_mass.next()` aperture `ag_96k` at internal rate (96 kHz).
+    /// Leaves `render()` completely untouched and bit-for-bit identical.
+    pub fn render_with_physics_trace(&mut self, out: &mut [f32], trace: &mut PhysicsTrace) {
+        let m = self.m;
+        let lungs = self.airway.lungs;
+        let (lung_port, lung_excess, lung_coef) = (self.airway.lung_port, self.airway.lung_port_excess, self.airway.lung_port_coef);
+        let sub_node = self.airway.trachea.last_node();
+        let supra = self.airway.pharynx.first_node();
+        let gp = self.airway.glottis_port;
+        let n_ph = self.airway.n_ph;
+        let n_or = self.airway.n_or;
+        let ph_first = self.airway.pharynx.first_node();
+        let or_first = self.airway.oral.first_node();
+        if trace.n_ph == 0 {
+            trace.fs_out = self.fs_out;
+            trace.oversample = m;
+            trace.ctrl_every = self.ctrl_every;
+            trace.ctrl_hz = self.fs / self.ctrl_every as f64;
+            trace.n_ph = n_ph;
+            trace.n_or = n_or;
+        }
+        trace.ag_96k.reserve(out.len() * m);
+        let aux_width = trace.aux_width();
+        let or_branch_base = self.airway.oral.branch_base;
+        let oral_branches = or_branch_base..or_branch_base + (n_or - 1);
+        let mut pending_aux_noise: Option<usize> = None;
+        for o in out.iter_mut() {
+            for _ in 0..m {
+                if self.ctrl_counter <= 0 {
+                    self.control();
+                    for &x in &self.airway.ph_areas {
+                        trace.ctrl_rows.push(x as f32);
+                    }
+                    for &x in &self.airway.or_areas {
+                        trace.ctrl_rows.push(x as f32);
+                    }
+                    let velum_port = if self.airway.nasal_enabled() {
+                        self.airway.frame.as_ref().map_or(0.0, |f| f.velum_port)
+                    } else {
+                        0.0
+                    };
+                    let mut noise_level = 0.0f64;
+                    let mut oral_noise_idx = -1.0f32;
+                    for s in self.airway.net.noise_sources() {
+                        if s.level > noise_level {
+                            noise_level = s.level;
+                            let local = s.src as isize - or_first as isize;
+                            oral_noise_idx = if local >= 0 && (local as usize) < n_or {
+                                local as f32
+                            } else {
+                                -1.0
+                            };
+                        }
+                    }
+                    let f0_now = if self.two_mass_on { self.two_mass.params.f0 } else { self.glottis.f0_now };
+                    let oq = self.glottis.params.open_quotient;
+                    let skew = self.glottis.params.skew;
+                    let abd = self.glottis.params.abduction;
+                    let sharp = self.glottis.zip_sharp();
+                    trace.ctrl_rows.extend_from_slice(&[
+                        self.airway.ph_len as f32,
+                        self.airway.or_len as f32,
+                        velum_port as f32,
+                        self.p_lung_now as f32,
+                        self.airway.net.p[sub_node] as f32,
+                        f0_now as f32,
+                        self.active_voicing() as f32,
+                        oq as f32,
+                        skew as f32,
+                        abd as f32,
+                        sharp as f32,
+                        oral_noise_idx,
+                        noise_level as f32,
+                    ]);
+
+                    let airway = &self.airway;
+                    let net = &airway.net;
+                    let (ph_vol, or_vol) = if net.dual_area_enabled() {
+                        airway.dual_volume_areas()
+                    } else {
+                        (airway.ph_areas.as_slice(), airway.or_areas.as_slice())
+                    };
+                    trace.aux_rows.reserve(aux_width);
+                    for areas in [ph_vol, or_vol, &airway.ph_min, &airway.or_min] {
+                        trace.aux_rows.extend(areas.iter().map(|&a| a as f32));
+                    }
+                    let x = self.effective_artic_for_airway(None);
+                    let sublingual_area = if net.branch_active(airway.sublingual_port) {
+                        net.port_area_target(airway.sublingual_port)
+                    } else {
+                        0.0
+                    };
+                    trace.aux_rows.extend_from_slice(&[
+                        self.p_lung as f32,
+                        airway.frame.as_ref().map_or(0.0, |f| f.teeth_s) as f32,
+                        x.labiodental as f32,
+                        x.lateral as f32,
+                        sublingual_area as f32,
+                        net.sheen_gain() as f32,
+                        net.sheen_open_gain() as f32,
+                        net.open_asp_low_gain() as f32,
+                        net.tube_length[airway.pharynx.index] as f32,
+                        net.tube_length[airway.oral.index] as f32,
+                        -1.0,
+                        0.0,
+                    ]);
+                    pending_aux_noise = Some(trace.n_ctrl);
+                    trace.n_ctrl += 1;
+                }
+                self.ctrl_counter -= 1;
+                let net = &mut self.airway.net;
+                self.p_lung_now += self.p_lung_step;
+                self.lung_flow += lung_coef * (net.u[lung_port] - self.lung_flow);
+                net.set_fixed_pressure(lungs, self.p_lung_now + lung_excess * self.lung_flow);
+                let a = if self.two_mass_on {
+                    self.two_mass.next(net.p[sub_node] - net.p[supra])
+                } else {
+                    self.glottis.next(net.p[sub_node] - net.p[supra])
+                };
+                trace.ag_96k.push(a as f32);
+                net.set_port_area(gp, a);
+                let y = net.step();
+                if let Some(row) = pending_aux_noise.take() {
+                    let mut level = 0.0;
+                    let mut idx = -1.0;
+                    for s in net.noise_sources() {
+                        if oral_branches.contains(&s.src) && s.level > level {
+                            level = s.level;
+                            idx = (s.src - or_branch_base) as f32;
+                        }
+                    }
+                    if level as f32 > 0.0 {
+                        let end = (row + 1) * aux_width;
+                        trace.aux_rows[end - 2] = idx;
+                        trace.aux_rows[end - 1] = level as f32;
+                    }
+                }
+                if self.dec.push(y) {
+                    let mut v = self.dec.value * self.output_gain;
+                    let hp = v - self.dc_x + self.dc_coef * self.dc_y;
+                    self.dc_x = v;
+                    self.dc_y = hp;
+                    v = if self.spoken { self.propagation.step(hp, self.clock) } else { hp };
+                    let av = v.abs();
+                    if av >= self.lim_env {
+                        self.lim_env = av;
+                        self.lim_hold = self.lim_hold_n;
+                    } else if self.lim_hold > 0 {
+                        self.lim_hold -= 1;
+                    } else {
+                        self.lim_env *= self.lim_release;
+                    }
+                    if self.lim_env > 0.75 {
+                        v *= 0.75 / self.lim_env;
+                    }
+                    let al = v.abs();
+                    if al > 0.85 {
+                        v = js_sign(v) * (0.85 + 0.15 * tanh((al - 0.85) / 0.15));
+                    }
+                    *o = v as f32;
+                    if self.telemetry {
+                        self.out_acc += v * v;
+                        self.out_count += 1;
+                        self.scope_area[self.scope_pos] = a as f32;
+                        self.scope_flow[self.scope_pos] = net.u[gp] as f32;
+                        let ph = if self.two_mass_on { self.two_mass.cycle_phase() } else { self.glottis.cycle_phase() };
+                        if ph < self.last_phase {
+                            self.cycle_starts[self.cycle_idx & 7] = self.scope_pos;
+                            self.cycle_idx += 1;
+                        }
+                        self.last_phase = ph;
+                        self.scope_pos = (self.scope_pos + 1) % SCOPE_LEN;
+                    }
+                }
+                if self.telemetry {
+                    self.sub = self.sub.wrapping_add(1);
+                    if self.sub & 3 == 0 {
+                        let p = &self.airway.net.p;
+                        for k in 0..n_ph {
+                            let v = p[ph_first + k];
+                            self.rms_acc[k] += v * v;
+                        }
+                        for k in 0..n_or {
+                            let v = p[or_first + k];
+                            self.rms_acc[n_ph + k] += v * v;
+                        }
+                        self.rms_count += 1;
+                    }
+                }
+            }
         }
     }
 

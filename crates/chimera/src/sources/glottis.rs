@@ -1106,6 +1106,11 @@ impl ParametricGlottis {
         }
     }
 
+    /// Current zipper closure sharpness (`0.45..1.5`).
+    pub fn zip_sharp(&self) -> f64 {
+        self.zip_sharp
+    }
+
     pub fn cycle_phase(&self) -> f64 {
         self.phase
     }

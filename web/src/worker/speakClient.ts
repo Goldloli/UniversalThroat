@@ -19,6 +19,7 @@ export class SpeakClient {
   private sentCjkLoraVersion = 0;
   private sentZhCavityVersion = 0;
   private sentJaCavityVersion = 0;
+  private sentV7Version = 0;
   private enrollSeq = 0;
   private readonly enrollPending = new Map<
     number,
@@ -117,6 +118,17 @@ export class SpeakClient {
     }
     const copy = bytes.slice();
     this.worker.postMessage({ type: "cavityJa", version, bytes: copy } satisfies ToSpeakWorker, [copy.buffer]);
+  }
+
+  setV7Weights(version: number, bytes: Uint8Array | null): void {
+    if (version === this.sentV7Version) return;
+    this.sentV7Version = version;
+    if (!bytes || bytes.length === 0) {
+      this.worker.postMessage({ type: "v7Weights", version, bytes: null } satisfies ToSpeakWorker);
+      return;
+    }
+    const copy = bytes.slice();
+    this.worker.postMessage({ type: "v7Weights", version, bytes: copy } satisfies ToSpeakWorker, [copy.buffer]);
   }
 
   enrollVoiceClone(params: {

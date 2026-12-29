@@ -49,6 +49,12 @@ export interface SpeakEngineState {
   voiceProfile: VoiceProfile | null;
   speechTuning: Partial<SpeechTuning> | null;
   cavityVersion: number;
+  /** Render English spoken utterance with pure-physics `CHV70001` V7 Unified (0 B post-filter). */
+  useV7Unified?: boolean;
+  /** Planning baseline F0 (Hz) used to rebase gesture targets into V7's physical trace. */
+  v7PlanF0?: number;
+  /** Optional pitch multiplier relative to sex default (e.g. voice card / pitch slider). */
+  v7F0Ratio?: number;
 }
 
 export interface VoiceClonePackPayload {
@@ -90,6 +96,7 @@ export type ToSpeakWorker =
   | { type: "cavityCjkLora"; version: number; bytes: Uint8Array | null }
   | { type: "cavityZh"; version: number; bytes: Uint8Array | null }
   | { type: "cavityJa"; version: number; bytes: Uint8Array | null }
+  | { type: "v7Weights"; version: number; bytes: Uint8Array | null }
   | {
       type: "enrollVoiceClone";
       reqId: number;
@@ -108,7 +115,7 @@ export interface SpeakStats {
   rtf: number;
   latencySamples: number;
   renderMode: "stream" | "phrase";
-  backend?: "webgpu" | "wasm-cpu";
+  backend?: "webgpu" | "wasm-cpu" | "v7-pure-fdtd";
   renderedSamples: number;
   totalSamples: number;
   done: boolean;
@@ -117,6 +124,7 @@ export interface SpeakStats {
 export type FromSpeakWorker =
   | { type: "ready"; sampleRate: number; noncausal: boolean }
   | { type: "cavityLoaded"; version: number; ok: boolean; latencySamples: number }
+  | { type: "v7Loaded"; version: number; ok: boolean }
   | { type: "needCpuCavityWeights"; version: number }
   | { type: "started"; streamId: number; planId: number; latencySamples: number; renderMode: "stream" | "phrase"; setupMs: number }
   | ({ type: "stats" } & SpeakStats)

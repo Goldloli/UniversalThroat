@@ -714,6 +714,10 @@ impl HumanAirway {
         self.spoken_pharynx_scale
     }
 
+    pub(crate) fn dual_volume_areas(&self) -> (&[f64], &[f64]) {
+        (&self.ph_vol, &self.or_vol)
+    }
+
     /// Enable (`true`, default) or close (`false`) velopharyngeal nasal-cavity coupling. No allocation.
     pub fn set_nasal_enabled(&mut self, on: bool) {
         self.nasal_enabled = on;
