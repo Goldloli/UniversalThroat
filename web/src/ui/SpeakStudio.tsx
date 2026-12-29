@@ -62,7 +62,7 @@ import { orderedCreatures } from "./creatureVisuals.ts";
 import { useLiveCreature } from "./creatureLive.ts";
 import { CreatureCloneStudio } from "./components/CreatureCloneStudio.tsx";
 import { CreatureSingStudio } from "./components/CreatureSingStudio.tsx";
-import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, matchClosestBreed } from "./creatureBreeds.ts";
+import { WOLF_DEFAULT_BARK_KEYS, WOLF_DEFAULT_BARK_PITCH_REF, breedById, breedsForSpecies, matchClosestBreed } from "./creatureBreeds.ts";
 import { setUiLang, uiText, useUiLang, type UiLang } from "./i18n.ts";
 import { ChristmasGarland, ChristmasSnowCanvas, SantaHatIcon, SnowflakeIcon } from "./components/ChristmasDecor.tsx";
 import { VoiceAccessoryIcon } from "./components/VoiceAccessoryIcon.tsx";
@@ -301,6 +301,7 @@ export function SpeakStudio() {
   const creatureBodies = useStore((s) => s.creatureBodies);
   const hold = useStore((s) => s.hold);
   const setCreature = useStore((s) => s.setCreature);
+  const setCreatureBody = useStore((s) => s.setCreatureBody);
   const setCParam = useStore((s) => s.setCParam);
   const playCall = useStore((s) => s.playCall);
   const playCustomCall = useStore((s) => s.playCustomCall);
@@ -1078,8 +1079,65 @@ export function SpeakStudio() {
     }
   };
 
+  const isDogMode = creature === "wolf" && Boolean(creatureBodies.wolf);
+  const activeDogBreed = isDogMode && creatureBodies.wolf ? matchClosestBreed("wolf", creatureBodies.wolf)?.breed : undefined;
+  const dogBreeds = breedsForSpecies("wolf");
+  const dogLabel: Record<UiLang, string> = { zh: "狗", en: "Dog", ja: "犬" };
+  const dogBlurb: Record<UiLang, string> = {
+    zh: "家犬声道与 8 大主流犬种：从吉娃娃清脆短吠到藏獒浑厚胸腔吠叫，支持汪汪弹唱与录音克隆。",
+    en: "Domestic dog airway & 8 mainstream breeds — from crisp Chihuahua yaps to deep Tibetan Mastiff barks, pitched-bark singing & cloning.",
+    ja: "家庭犬の声道と主要 8 犬種：チワワの高音からチベタン・マスティフの低音吠え、ワンワン歌唱・音声クローン対応。",
+  };
+
+  const playActiveDogBark = (breedOverride = activeDogBreed) => {
+    if (breedOverride?.showcaseKeys?.length) {
+      playCustomCall({
+        id: `bark:${breedOverride.id}`,
+        keys: breedOverride.showcaseKeys,
+        pitchRef: breedOverride.showcasePitchRef,
+      });
+    } else if (breedOverride?.showcaseCall) {
+      playCall(breedOverride.showcaseCall);
+    } else {
+      playCustomCall({
+        id: "bark:default",
+        keys: WOLF_DEFAULT_BARK_KEYS,
+        pitchRef: WOLF_DEFAULT_BARK_PITCH_REF,
+      });
+    }
+  };
+
+  const selectDogEntry = (breedId?: string) => {
+    const existingBody = creatureBodies.wolf;
+    const chosen =
+      (breedId ? breedById(breedId) : undefined) ??
+      (existingBody ? matchClosestBreed("wolf", existingBody)?.breed : undefined) ??
+      breedById("dog_golden");
+    if (chosen) {
+      setCreatureBody(
+        {
+          ...chosen.body,
+          eqGainsDb: [...chosen.body.eqGainsDb] as [number, number, number, number, number, number],
+        },
+        "wolf",
+      );
+    }
+    setCreature("wolf");
+    playActiveDogBark(chosen);
+  };
+
+  const selectWolfEntry = () => {
+    setCreatureBody(null, "wolf");
+    setCreature("wolf");
+    playCall("howl");
+  };
+
   const onQuickTrySpecies = () => {
     setMode("bestiary");
+    if (isDogMode) {
+      playActiveDogBark();
+      return;
+    }
     const firstCall = activeCreature?.calls[0];
     if (firstCall) playCall(firstCall.id);
   };
@@ -1485,6 +1543,33 @@ export function SpeakStudio() {
                 </div>
                 <div className="st-creature-pills" role="group" aria-label={t.creatureSpeciesTitle}>
                   {orderedCreatures(CREATURES).map((c) => {
+                    if (c.id === "wolf") {
+                      const wolfActive = creature === "wolf" && !isDogMode;
+                      return (
+                        <div key="dog-and-wolf" style={{ display: "contents" }}>
+                          <button
+                            type="button"
+                            className={`st-creature-pill${isDogMode ? " active" : ""}`}
+                            onClick={() => selectDogEntry()}
+                            aria-pressed={isDogMode}
+                            title={`${dogLabel[uiLang]} (Canis lupus familiaris) — ${dogBlurb[uiLang]}`}
+                          >
+                            <span className="st-creature-pill-emoji" aria-hidden="true">🐶</span>
+                            <span className="st-creature-pill-name">{dogLabel[uiLang]}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={`st-creature-pill${wolfActive ? " active" : ""}`}
+                            onClick={selectWolfEntry}
+                            aria-pressed={wolfActive}
+                            title={`${c.name} (${c.latin}) — ${c.blurb}`}
+                          >
+                            <span className="st-creature-pill-emoji" aria-hidden="true">{c.visual.emoji}</span>
+                            <span className="st-creature-pill-name">{c.name}</span>
+                          </button>
+                        </div>
+                      );
+                    }
                     const active = c.id === creature;
                     return (
                       <button
@@ -1507,16 +1592,49 @@ export function SpeakStudio() {
                 </div>
               </section>
 
-              <section className="st-card st-composer st-creature-composer" aria-label={activeCreature.name}>
+              <section
+                className="st-card st-composer st-creature-composer"
+                aria-label={isDogMode ? dogLabel[uiLang] : activeCreature.name}
+              >
                 <div className="st-creature-head">
                   <div className="st-creature-title-group">
-                    <h2 className="st-creature-name">{activeCreature.name}</h2>
-                    <span className="st-creature-latin">{activeCreature.latin}</span>
+                    <h2 className="st-creature-name">
+                      {isDogMode
+                        ? `${activeDogBreed?.emoji ?? "🐶"} ${dogLabel[uiLang]}${activeDogBreed ? ` · ${activeDogBreed.name[uiLang]}` : ""}`
+                        : activeCreature.name}
+                    </h2>
+                    <span className="st-creature-latin">
+                      {isDogMode ? "Canis lupus familiaris" : activeCreature.latin}
+                    </span>
                   </div>
                 </div>
-                {activeCreature.blurb && <p className="st-creature-blurb">{activeCreature.blurb}</p>}
+                {(isDogMode ? dogBlurb[uiLang] : activeCreature.blurb) && (
+                  <p className="st-creature-blurb">{isDogMode ? dogBlurb[uiLang] : activeCreature.blurb}</p>
+                )}
+                {isDogMode && (
+                  <div className="st-creature-pills" role="group" aria-label={dogLabel[uiLang]}>
+                    {dogBreeds.map((b) => {
+                      const active = activeDogBreed?.id === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          className={`st-chip${active ? " on" : ""}`}
+                          aria-pressed={active}
+                          title={b.tag[uiLang]}
+                          onClick={() => selectDogEntry(b.id)}
+                        >
+                          {b.emoji} {b.name[uiLang]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <div className="st-creature-calls">
-                  {activeCreature.calls.map((c) => {
+                  {(isDogMode
+                    ? [...activeCreature.calls].sort((a, b) => (a.id === "bark" ? -1 : b.id === "bark" ? 1 : 0))
+                    : activeCreature.calls
+                  ).map((c) => {
                     const isWolfBark = activeCreature.id === "wolf" && c.id === "bark";
                     const playing =
                       liveCreature?.call === c.id ||
@@ -1531,21 +1649,7 @@ export function SpeakStudio() {
                           if (playing) {
                             engine.stopCall();
                           } else if (isWolfBark) {
-                            const activeBody = creatureBodies.wolf;
-                            const matched = activeBody ? matchClosestBreed("wolf", activeBody)?.breed : undefined;
-                            if (matched?.showcaseKeys?.length) {
-                              playCustomCall({
-                                id: `bark:${matched.id}`,
-                                keys: matched.showcaseKeys,
-                                pitchRef: matched.showcasePitchRef,
-                              });
-                            } else {
-                              playCustomCall({
-                                id: "bark:default",
-                                keys: WOLF_DEFAULT_BARK_KEYS,
-                                pitchRef: WOLF_DEFAULT_BARK_PITCH_REF,
-                              });
-                            }
+                            playActiveDogBark();
                           } else {
                             playCall(c.id);
                           }

@@ -420,7 +420,8 @@ export function CreatureSingStudio() {
     const url = new URL(window.location.href);
     url.search = "";
     url.searchParams.set("mode", "bestiary");
-    url.searchParams.set("species", creature);
+    const isDogShare = creature === "wolf" && Boolean(activeBody);
+    url.searchParams.set("species", isDogShare ? "dog" : creature);
     if (activeBreedId) {
       url.searchParams.set("breed", activeBreedId);
     }
@@ -448,14 +449,19 @@ export function CreatureSingStudio() {
   const currentPreset = SONG_PRESETS.find((p) => p.id === presetId);
   const activeSongLabel = currentPreset ? currentPreset.name[uiLang] : "Custom";
   const activeBreedLabel = matchedBreed && matchedBreed.distance < 0.25 ? `${matchedBreed.breed.emoji} ${matchedBreed.breed.name[uiLang]}` : null;
-  const activeSingerLabel = activeBreedLabel ?? (activeDef ? `${activeDef.visual.emoji} ${activeDef.name}` : creature);
+  const activeEmoji = matchedBreed && matchedBreed.distance < 0.25
+    ? matchedBreed.breed.emoji
+    : creature === "wolf" && activeBody
+      ? "🐶"
+      : activeDef?.visual.emoji ?? "";
+  const activeSingerLabel = activeBreedLabel ?? (creature === "wolf" && activeBody ? "🐶 Dog" : activeDef ? `${activeDef.visual.emoji} ${activeDef.name}` : creature);
 
   return (
     <section className="st-card st-sing-card" aria-label={copy.title}>
       <div className="st-section-head">
         <div className="st-section-title-group">
           <h2 className="st-section-title">
-            {activeDef ? `${activeDef.visual.emoji} ` : ""}
+            {activeEmoji ? `${activeEmoji} ` : ""}
             {copy.title}
           </h2>
         </div>

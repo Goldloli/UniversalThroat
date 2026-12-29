@@ -3,6 +3,7 @@ import { useStore } from "../store.ts";
 import { CREATURES, creatureById } from "../../wasm/engine.ts";
 import type { CreatureDef } from "../../wasm/types.ts";
 import { orderedCreatures } from "../creatureVisuals.ts";
+import { breedById } from "../creatureBreeds.ts";
 import { useLiveCreature } from "../creatureLive.ts";
 import { Keys, MidiButton } from "./Keys.tsx";
 import { ActionBar, PrimaryButton } from "./ActionBar.tsx";
@@ -15,16 +16,62 @@ import { CreatureTubes } from "./CreatureTubes.tsx";
 
 function Gallery() {
   const creature = useStore((s) => s.creature);
+  const creatureBodies = useStore((s) => s.creatureBodies);
   const setCreature = useStore((s) => s.setCreature);
+  const setCreatureBody = useStore((s) => s.setCreatureBody);
+  const isDogMode = creature === "wolf" && Boolean(creatureBodies.wolf);
+  const pickDog = () => {
+    const existing = creatureBodies.wolf;
+    const defDog = breedById("dog_golden");
+    if (!existing && defDog) {
+      setCreatureBody(
+        { ...defDog.body, eqGainsDb: [...defDog.body.eqGainsDb] as [number, number, number, number, number, number] },
+        "wolf",
+      );
+    }
+    setCreature("wolf");
+  };
+  const pickWolf = () => {
+    setCreatureBody(null, "wolf");
+    setCreature("wolf");
+  };
   return (
     <div className="specimens">
-      {orderedCreatures(CREATURES).map((c) => (
-        <button key={c.id} className={`specimen${c.id === creature ? " on" : ""}`} onClick={() => setCreature(c.id)} aria-pressed={c.id === creature} title={c.blurb}>
-          <span className="thumb thumb-emoji" aria-hidden="true">{c.visual.emoji}</span>
-          <span className="specimen-name">{c.name}</span>
-          <span className="specimen-latin">{c.latin}</span>
-        </button>
-      ))}
+      {orderedCreatures(CREATURES).map((c) => {
+        if (c.id === "wolf") {
+          return (
+            <div key="dog-and-wolf" style={{ display: "contents" }}>
+              <button
+                className={`specimen${isDogMode ? " on" : ""}`}
+                onClick={pickDog}
+                aria-pressed={isDogMode}
+                title="Domestic Dog — Golden Retriever, Corgi, Husky, Bulldog & 8 mainstream breeds"
+              >
+                <span className="thumb thumb-emoji" aria-hidden="true">🐶</span>
+                <span className="specimen-name">Dog</span>
+                <span className="specimen-latin">Canis lupus familiaris</span>
+              </button>
+              <button
+                className={`specimen${creature === "wolf" && !isDogMode ? " on" : ""}`}
+                onClick={pickWolf}
+                aria-pressed={creature === "wolf" && !isDogMode}
+                title={c.blurb}
+              >
+                <span className="thumb thumb-emoji" aria-hidden="true">{c.visual.emoji}</span>
+                <span className="specimen-name">{c.name}</span>
+                <span className="specimen-latin">{c.latin}</span>
+              </button>
+            </div>
+          );
+        }
+        return (
+          <button key={c.id} className={`specimen${c.id === creature ? " on" : ""}`} onClick={() => setCreature(c.id)} aria-pressed={c.id === creature} title={c.blurb}>
+            <span className="thumb thumb-emoji" aria-hidden="true">{c.visual.emoji}</span>
+            <span className="specimen-name">{c.name}</span>
+            <span className="specimen-latin">{c.latin}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

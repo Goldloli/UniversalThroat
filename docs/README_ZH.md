@@ -111,8 +111,8 @@
 | 演唱动物 | 发声器官与声学亮点 | 示例曲目 | 快速直达 |
 |---|---|---|---|
 | 🐱 **家猫（喵声女高音）** | 连续“m-ee-aa-ow”猫咪滑音 + `CHBC0002-v6` 生物声腔（Astra `4.50` MOS） | 《小星星》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐕 **金毛（汪汪弹唱）** | 饱满胸腔共鸣的准音高“汪！”式主旋律 + `CHBC0002-v6` | 《小星星》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
-| 🐶 **柯基（汪汪弹唱）** | 音高自适应小型犬利落短“汪！”弹唱，节拍清晰零拖尾杂音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
+| 🐕 **金毛（汪汪弹唱）** | 饱满胸腔共鸣的准音高“汪！”式主旋律 + `CHBC0002-v6` | 《小星星》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_golden&song=twinkle&style=bark) |
+| 🐶 **柯基（汪汪弹唱）** | 音高自适应小型犬利落短“汪！”弹唱，节拍清晰零拖尾杂音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_corgi&song=jingle&style=bark) |
 | 🐺 **哈士奇 / 狼** | 连贯狼嚎滑音 + 气声起收与犬科胸腔共振（`CHBC0002-v6`） | 《欢乐颂》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
 | 🐦 **鸣禽（金丝雀鸣管）** | 双膜鸣管 + 降噪 `CHBC0002-v6` 羽化啾鸣起音与高频颤音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=songbird&song=jingle) |
 | 🍼 **小奶猫 / 幼猫** | 标准音高量化 `0.62×` 幼猫声道 + 清脆甜糯高音喵唱 | 《生日快乐》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |

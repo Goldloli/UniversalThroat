@@ -111,8 +111,8 @@
 | シンガー | 発声器官・音響の特徴 | 楽曲例 | クイックリンク |
 |---|---|---|---|
 | 🐱 **イエネコ** | 連続「ミャオ」母音グライド + `CHBC0002-v6` Bio-Cavity（Astra `4.50` MOS） | *きらきら星* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐕 **ゴールデンレトリバー（ワンワン歌唱）** | 豊かな胸腔共鳴の音程付き「ワン！」メロディ + `CHBC0002-v6` | *きらきら星* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
-| 🐶 **コーギー（ワンワン歌唱）** | 高音域に適応した歯切れよい小型犬ワンワン歌唱 | *ジングルベル* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
+| 🐕 **ゴールデンレトリバー（ワンワン歌唱）** | 豊かな胸腔共鳴の音程付き「ワン！」メロディ + `CHBC0002-v6` | *きらきら星* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_golden&song=twinkle&style=bark) |
+| 🐶 **コーギー（ワンワン歌唱）** | 高音域に適応した歯切れよい小型犬ワンワン歌唱 | *ジングルベル* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=dog&breed=dog_corgi&song=jingle&style=bark) |
 | 🐺 **ハスキー / オオカミ** | 滑らかな遠吠えグライド + 息遣い豊かなイヌ科共鳴（`CHBC0002-v6`） | *歓喜の歌* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
 | 🐦 **鳴禽（カナリア鳴管）** | 双声鳴管 + ノイズ除去済み `CHBC0002-v6` チャープ & トリル | *ジングルベル* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=songbird&song=jingle) |
 | 🍼 **子猫** | コンサートピッチ量子化 `0.62×` 子猫声道 + 繊細な高音ミャオ | *ハッピーバースデー* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |

@@ -240,11 +240,13 @@ export function App() {
     const sp = new URLSearchParams(window.location.search);
     const initial = urlMode();
     if (initial) setMode(initial);
-    const speciesParam = sp.get("species");
+    const speciesParam = sp.get("species")?.toLowerCase() ?? null;
     const breedParam = sp.get("breed");
-    const breed = breedParam ? breedById(breedParam) : undefined;
+    const isDogAlias = speciesParam === "dog";
+    const breed = breedParam ? breedById(breedParam) : isDogAlias ? breedById("dog_golden") : undefined;
+    const normalizedSpecies = isDogAlias ? "wolf" : speciesParam;
     const targetSpecies =
-      speciesParam && creatureById(speciesParam) ? speciesParam : breed ? breed.speciesId : null;
+      normalizedSpecies && creatureById(normalizedSpecies) ? normalizedSpecies : breed ? breed.speciesId : null;
     if (targetSpecies) {
       useStore.getState().setCreature(targetSpecies);
       if (breed && breed.speciesId === targetSpecies) {

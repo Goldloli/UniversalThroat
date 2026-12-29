@@ -9,7 +9,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { creatureById } from "../../wasm/engine.ts";
 import type { CreatureDef } from "../../wasm/types.ts";
-import { articulateVisual } from "../creatureVisuals.ts";
+import { articulateVisual, visualForCreature } from "../creatureVisuals.ts";
+import type { CreatureBodyProfile } from "../../wasm/types.ts";
 import { liveTelemetry, previewTelemetry } from "../creatureLive.ts";
 import { useStore } from "../store.ts";
 import { heat, pressureLevel, SLOTS, TEXT } from "../colors.ts";
@@ -150,8 +151,8 @@ function makePartGeom(ptsWorld: THREE.Vector3[]): THREE.ExtrudeGeometry {
   return pGeom;
 }
 
-function buildCreatureRig(def: CreatureDef, realistic: boolean): BuiltCreature {
-  const vis = def.visual;
+function buildCreatureRig(def: CreatureDef, realistic: boolean, body?: CreatureBodyProfile | null): BuiltCreature {
+  const vis = visualForCreature(def, body);
   const vw = Math.max(1e-3, vis.view.x1 - vis.view.x0);
   const vh = Math.max(1e-3, vis.view.y1 - vis.view.y0);
   const cx = (vis.view.x0 + vis.view.x1) * 0.5;
@@ -502,6 +503,7 @@ export function CreatureView3D() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const creatureId = useStore((s) => s.creature);
+  const creatureBody = useStore((s) => s.creatureBodies[s.creature] ?? null);
   const realistic = useStore((s) => s.view.style === "realistic");
   const [failed, setFailed] = useState(false);
 
@@ -584,14 +586,15 @@ export function CreatureView3D() {
     const tmpProj = new THREE.Vector3();
 
     const buildForCurrent = () => {
-      const def = creatureById(useStore.getState().creature);
+      const st = useStore.getState();
+      const def = creatureById(st.creature);
       if (!def) return;
       if (rigRef.current) {
         scene.remove(rigRef.current.group);
         rigRef.current.dispose();
         rigRef.current = null;
       }
-      const next = buildCreatureRig(def, realistic);
+      const next = buildCreatureRig(def, realistic, st.creatureBodies[st.creature]);
       rigRef.current = next;
       scene.add(next.group);
     };
@@ -792,7 +795,7 @@ export function CreatureView3D() {
     };
   }, [realistic]);
 
-  // Rebuild immediately when creatureId changes
+  // Rebuild immediately when creatureId or domestic dog/wolf visual mode changes
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -802,10 +805,10 @@ export function CreatureView3D() {
       scene.remove(rigRef.current.group);
       rigRef.current.dispose();
     }
-    const next = buildCreatureRig(def, realistic);
+    const next = buildCreatureRig(def, realistic, creatureBody);
     rigRef.current = next;
     scene.add(next.group);
-  }, [creatureId, realistic]);
+  }, [creatureId, creatureBody, realistic]);
 
   if (failed) return <CreatureView />;
   return (

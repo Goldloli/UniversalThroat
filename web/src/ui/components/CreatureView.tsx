@@ -3,7 +3,7 @@ import { usePhosphor } from "../usePhosphor.ts";
 import { useStore } from "../store.ts";
 import { creatureById } from "../../wasm/engine.ts";
 import type { CreatureDef } from "../../wasm/types.ts";
-import { articulateVisual, type CreatureVisual } from "../creatureVisuals.ts";
+import { articulateVisual, visualForCreature, type CreatureVisual } from "../creatureVisuals.ts";
 import { liveTelemetry, previewTelemetry } from "../creatureLive.ts";
 import { TEXT, V, SLOTS, heat, pressureLevel } from "../colors.ts";
 import { beamPts, dot, hfont, label, LABEL_MIN, labelWidth, ring, seg, wrapLabel, type Pt } from "../render/vector.ts";
@@ -100,7 +100,9 @@ export function CreatureView() {
     const st = useStore.getState();
     const def = creatureById(st.creature);
     if (!def) return;
-    const vis = def.visual;
+    const body = st.creatureBodies[def.id] ?? null;
+    const isDogMode = def.id === "wolf" && Boolean(body);
+    const vis = visualForCreature(def, body);
     const live = liveTelemetry(def.id);
     const tele = live ?? previewTelemetry(def, st.cparams[def.id]);
     const paramValue = (key: string, dflt: number) => (live ? (live.params[key] ?? dflt) : (st.cparams[def.id]?.[key] ?? dflt));
@@ -211,8 +213,10 @@ export function CreatureView() {
     }
 
     // like a map's title: the name, the latin name, and what it is doing
-    label(ctx, fit(ctx, def.name.toUpperCase(), w - 32, compact ? 18 : 24, 0.18), 16, compact ? 30 : 34, { size: compact ? 18 : 24, color: TEXT.primary, ls: 0.18 });
-    label(ctx, fit(ctx, def.latin.toUpperCase(), w - 34, 10, 0.16), 18, compact ? 48 : 54, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
+    const displayName = isDogMode ? "Domestic Dog" : def.name;
+    const displayLatin = isDogMode ? "Canis lupus familiaris" : def.latin;
+    label(ctx, fit(ctx, displayName.toUpperCase(), w - 32, compact ? 18 : 24, 0.18), 16, compact ? 30 : 34, { size: compact ? 18 : 24, color: TEXT.primary, ls: 0.18 });
+    label(ctx, fit(ctx, displayLatin.toUpperCase(), w - 34, 10, 0.16), 18, compact ? 48 : 54, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
     blurb.forEach((line, i) => label(ctx, line, 18, blurbY + i * 15, blurbO));
     const state = live ? (live.call ? (def.calls.find((c) => c.id === live.call)?.name ?? live.call) : live.gate > 0.05 ? "Sustaining" : "At rest") : "Not started";
     const pitchText = pp ? (() => { const f = fmtParam(pitch, pp); return `${f.value} ${f.unit}`.trim().toUpperCase(); })() : "";

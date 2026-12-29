@@ -3,6 +3,8 @@
  * itself): body outline, anatomical tissue landmarks/cavities, airway centrelines per tube,
  * source glyphs, and real-time jaw/mouth/sac/trunk articulation specs.
  */
+import type { CreatureBodyProfile, CreatureDef } from "../wasm/types.ts";
+import { matchClosestBreed } from "./creatureBreeds.ts";
 export interface MouthArtic {
   /** param key driving mouth/beak opening (0..1), e.g. "mouth" or "gape" */
   param: string;
@@ -268,6 +270,58 @@ export function orderedCreatures<T extends { id: string }>(list: readonly T[]): 
     return i === -1 ? CREATURE_ORDER.length : i;
   };
   return [...list].sort((a, b) => rank(a.id) - rank(b.id));
+}
+
+/** Friendly domestic dog silhouette (`Canis lupus familiaris`): warm rounded skull, shorter
+ *  friendly muzzle, and soft folded domestic ear draping along the temple — shares the exact
+ *  canine airway tube layout and jaw pivot with `wolf` so all FDTD telemetry animates identically. */
+export const DOG_VISUAL: CreatureVisual = {
+  emoji: "🐶",
+  view: { x0: -52, x1: 54, y0: -28, y1: 30 },
+  silhouette: [
+    [-46, -15], [-32, -19], [-10, -17], [8, -12], [20, -6.5], [33, -4], [43.5, -2.5], [46, 0.8], [43.5, 4.8],
+    [33, 6.2], [24, 9.5], [17, 16.5], [9, 19.5], [0, 18.5], [-9, 15.5], [-20, 12.5], [-34, 9.5], [-46, 1.5],
+  ],
+  parts: [
+    // Friendly warm eye & rounded dog nose
+    { shade: 0.14, pts: [[24.5, 8.2], [26.8, 9.8], [28.8, 8.2], [26.6, 6.6]] },
+    { shade: 0.18, pts: [[42.2, 4.4], [45.6, 3.8], [45.2, 1.2], [42.2, 1.8]] },
+    // Soft drooping / folded domestic dog ear draping along the cheek
+    { shade: 0.52, pts: [[12.5, 16.5], [4.5, 16.0], [-1.5, 8.5], [0.5, -0.5], [7.5, -1.5], [11.5, 7.5]] },
+    // Warm domestic collar / chest contour
+    { shade: 0.42, pts: [[-18, -14], [-2, -12], [11, -6.5], [2, -1.5], [-16, -7]] },
+  ],
+  tubes: [
+    { tube: "trachea", path: [[-8, -7], [4, -4], [14, -1]], label: "Trachea" },
+    { tube: "pharynx", path: [[14, -1], [21, 1.5], [26, 2.5]], label: "Pharynx" },
+    { tube: "oral", path: [[26, 2.5], [35, 1.0], [43, 0.4]], label: "Muzzle" },
+    { tube: "nasal", path: [[26, 3.5], [36, 4.2], [44, 3.2]], label: "Nostrils" },
+  ],
+  tubeScale: 1.55,
+  sources: [{ key: "glottis", at: [14, -1], label: "Canine larynx" }],
+  mouth: {
+    param: "mouth",
+    splitAt: 7,
+    corner: [28.0, 0.4],
+    pivot: [24.5, -1.2],
+    lowerIdx: [5, 6],
+    lowerHalfIdx: [4],
+    maxDeg: 46,
+    tube: "oral",
+  },
+};
+
+/** Pick the active visual geometry for a creature, switching `wolf` to the friendly domestic
+ *  `DOG_VISUAL` silhouette whenever a domestic dog breed profile is active (except spitz Husky). */
+export function visualForCreature(def: CreatureDef, body?: CreatureBodyProfile | null): CreatureVisual {
+  if (def.id === "wolf" && body) {
+    const matched = matchClosestBreed("wolf", body);
+    if (matched?.breed.id === "dog_husky") {
+      return { ...def.visual, emoji: "🐶" };
+    }
+    return DOG_VISUAL;
+  }
+  return def.visual;
 }
 
 export const CREATURE_VISUALS: Record<string, CreatureVisual> = {
