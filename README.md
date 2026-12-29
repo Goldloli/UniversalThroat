@@ -22,6 +22,8 @@ Clone any voice in 5 seconds **right in your browser** (zero Python, zero server
 
 <br />
 
+[![Rust Engine CI](https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml/badge.svg)](https://github.com/babysor/UniversalThroat/actions/workflows/ci.yml)
+&nbsp;
 [![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&logo=github&color=D97706&label=Star_on_GitHub)](https://github.com/babysor/UniversalThroat)
 &nbsp;
 [![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-No_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
@@ -306,9 +308,10 @@ cd web && bun install && bun run dev   # http://127.0.0.1:5317
 bun run test                           # Rust workspace + WASM/UI test suites
 ```
 
-> **Engineering Deep Dive & Community Hubs:**
-> Read **[How We Simulated a 3D Vocal Tract in Rust Without a Neural Vocoder](docs/engineering-no-vocoder-fdtd.md)** ·
+> **Engineering Deep Dive & Integration Guides:**
+> **[How We Simulated a 3D Vocal Tract in Rust Without a Neural Vocoder](docs/engineering-no-vocoder-fdtd.md)** ·
 > **[Open WebUI Zero-GPU Guide](docs/open-webui.md)** ·
+> **[SillyTavern Character TTS Guide](docs/sillytavern.md)** ·
 > Share **67 B gestures & 700 B `.voice.json`** in **[#1044](https://github.com/babysor/UniversalThroat/issues/1044)** ·
 > **Cat Blind Listening Experiment** in **[#1046](https://github.com/babysor/UniversalThroat/issues/1046)** ·
 > Vote on **Species #9** in **[#1039](https://github.com/babysor/UniversalThroat/issues/1039)** ·

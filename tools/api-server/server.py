@@ -234,12 +234,18 @@ def transcode_wav(wav_path: Path, fmt: str) -> bytes:
     ext = "adts" if fmt == "aac" else ("ogg" if fmt == "opus" else fmt)
     out_path = wav_path.with_suffix(f".{ext}")
     fmt_args = ["-f", "adts"] if fmt == "aac" else []
-    proc = subprocess.run(
-        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(wav_path), *codec_args[fmt], *fmt_args, str(out_path)],
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    try:
+        proc = subprocess.run(
+            ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(wav_path), *codec_args[fmt], *fmt_args, str(out_path)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"ffmpeg is required for response_format='{fmt}'. Install ffmpeg (e.g. brew install ffmpeg / apt install ffmpeg) or request response_format='wav'.",
+        ) from exc
     if proc.returncode != 0 or not out_path.exists():
         raise HTTPException(status_code=500, detail=f"Audio transcode to {fmt} failed: {proc.stderr.strip()[:200]}")
     return out_path.read_bytes()
@@ -659,7 +665,7 @@ class PersistentEngineDaemon:
 
 
 class SpeechRequest(BaseModel):
-    input: str = Field(..., min_length=1, max_length=2000, description="Text or IPA string to synthesize.")
+    input: str = Field(..., min_length=1, max_length=8192, description="Text or IPA string to synthesize.")
     voice: str = Field(
         default="fa",
         description="Voice ID (default: fa): fa, fi, fc, ml, mf, mh, male, female, child, baritone, crisp_tenor, warm_alto, breathy_soprano, nasal_narrator, or a custom cloned voice_id.",
@@ -669,7 +675,12 @@ class SpeechRequest(BaseModel):
         default="auto",
         description="Language front-end: auto (detects EN/ZH/JA), en, zh, ja, tr, fi, or ipa.",
     )
-    speed: float = Field(default=1.0, ge=0.5, le=1.8, description="Speaking rate multiplier (0.5 – 1.8).")
+    speed: float = Field(
+        default=1.0,
+        ge=0.25,
+        le=4.0,
+        description="OpenAI-compatible speaking rate multiplier (accepts 0.25–4.0; clamped internally to 0.5–1.8).",
+    )
     f0_hz: float | None = Field(default=None, ge=50.0, le=500.0, description="Optional baseline pitch override in Hz.")
     response_format: Literal["wav", "wav_float", "mp3", "ogg", "opus", "aac", "flac"] = Field(
         default="wav",

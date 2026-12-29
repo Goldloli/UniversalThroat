@@ -32,6 +32,9 @@ if [[ "${1:-}" == "--serve" ]]; then
     echo "Installing API server Python dependencies (fastapi, uvicorn, python-multipart)..."
     python3 -m pip install -r tools/api-server/requirements.txt
   fi
+  if ! command -v ffmpeg >/dev/null 2>&1; then
+    echo "Warning: ffmpeg not found on PATH. WAV works out of the box, but MP3/Opus (used by SillyTavern & Open WebUI) requires ffmpeg." >&2
+  fi
   echo "[2/2] Starting OpenAI-compatible Universal Throat API at http://127.0.0.1:8780/docs"
   exec python3 tools/api-server/server.py --host 0.0.0.0 --port 8780
 fi
