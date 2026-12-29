@@ -248,11 +248,13 @@ Today, **v2** gives it a real throat: lungs, vocal folds, a tongue, and even a t
 
 > **Tip:** Use `--depth 1` to skip legacy history and save ~420 MB on download.
 
-### 1. 30-Second Native Rust CLI & Local Speech
+### 1. 30-Second Native CLI & Local Speech (No Rust Required)
+Prebuilt `chimera` binaries (`linux-x86_64`, `macos-arm64`, `macos-x86_64`, `windows-x86_64`) are verified by SHA-256 on first run (or built locally if `cargo` is installed):
 ```bash
 git clone --depth 1 https://github.com/babysor/UniversalThroat.git
 cd UniversalThroat
-./quickstart.sh                                  # builds chimera-cli & renders quickstart.wav
+./quickstart.sh                                  # macOS / Linux / Git Bash -> quickstart.wav
+# Windows PowerShell: .\quickstart.ps1
 ```
 
 Or invoke `chimera-cli` directly (output arg is a filename stem → `<stem>.wav`):
@@ -292,8 +294,12 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   --output speech.wav
 ```
 
-### 3. Batch NPC Voice Packs, AI Agent Skill & DAW Plugin
+### 3. ComfyUI Custom Nodes (0 MB VRAM), Batch NPC Packs, AI Agent Skill & DAW Plugin
+See **[docs/comfyui.md](docs/comfyui.md)** for ready-to-drag ComfyUI workflows (`UniversalThroatCreature`, `UniversalThroatSpeak`, `UniversalThroatBeatbox`, zero extra `pip` deps):
 ```bash
+# ComfyUI custom nodes (8 species creature calls/singing + EN/ZH/JA TTS + beatbox, zero pip deps)
+cd ComfyUI/custom_nodes && git clone --depth 1 https://github.com/babysor/UniversalThroat.git
+
 # Multi-threaded offline game NPC dialogue + creature WAV pack (zero API keys)
 python3 examples/batch_npc_voices.py
 
@@ -311,8 +317,10 @@ bun run test                           # Rust workspace + WASM/UI test suites
 
 > **Engineering Deep Dive & Integration Guides:**
 > **[How We Simulated a 3D Vocal Tract in Rust Without a Neural Vocoder](docs/engineering-no-vocoder-fdtd.md)** ·
+> **[ComfyUI Zero-VRAM Nodes](docs/comfyui.md)** ·
 > **[Open WebUI Zero-GPU Guide](docs/open-webui.md)** ·
 > **[SillyTavern Character TTS Guide](docs/sillytavern.md)** ·
+> **[6-Character Voice Pack](examples/character_voices/README.md)** ·
 > Share **67 B gestures & 700 B `.voice.json`** in **[#1044](https://github.com/babysor/UniversalThroat/issues/1044)** ·
 > **Cat Blind Listening Experiment** in **[#1046](https://github.com/babysor/UniversalThroat/issues/1046)** ·
 > Vote on **Species #9** in **[#1039](https://github.com/babysor/UniversalThroat/issues/1039)** ·

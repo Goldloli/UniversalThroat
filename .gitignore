@@ -49,3 +49,7 @@ web/public/compare-*.html
 
 # Local promo production workspace
 promo/
+
+# Cached prebuilt chimera CLI binaries (fetched on demand by quickstart/ComfyUI)
+.cache/
+universal_throat_comfy/.bin/

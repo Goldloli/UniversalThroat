@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Universal Throat v2 — Agent Skill helper wrapper around native `chimera-cli`.
+# Universal Throat v2 — Agent Skill helper wrapper around native `chimera-cli` (zero Rust required).
 #
 # Usage:
 #   bash skills/speak/scripts/speak.sh "Hello world." [out_stem] [male|female|child]
@@ -13,11 +13,8 @@ BODY="${3:-female}"
 
 mkdir -p "$(dirname "$OUT_STEM")"
 
-BIN="$ROOT/target/release/chimera"
-if [[ ! -x "$BIN" ]]; then
-  echo "Building native Rust FDTD engine (chimera-cli --release)..." >&2
-  (cd "$ROOT" && cargo build --release -p chimera-cli)
-fi
+BIN="$("$ROOT/tools/ensure-chimera.sh")"
+export CHIMERA_ROOT="$ROOT"
 
 (cd "$ROOT" && "$BIN" render text "$OUT_STEM" "$TEXT" "$BODY" --conformer)
 echo "Wrote ${OUT_STEM}.wav"

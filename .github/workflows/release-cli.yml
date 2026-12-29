@@ -175,12 +175,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --clobber
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" -R "$REPO" dist/* --clobber
           else
-            gh release create "$TAG" dist/* \
+            gh release create "$TAG" -R "$REPO" dist/* \
               --title "Universal Throat ${TAG} — Prebuilt CLI Binaries & 6-Character Voice Pack" \
               --notes "Standalone pure-Rust \`chimera\` CLI binaries for Linux (x86_64, glibc >= 2.35), macOS (Apple Silicon & Intel), and Windows (x86_64), verified with out-of-tree \`--conformer\` speech and \`--bio-cavity\` creature synthesis tests. See \`SHA256SUMS\` for digests."
           fi
