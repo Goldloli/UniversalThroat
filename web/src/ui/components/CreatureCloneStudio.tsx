@@ -20,7 +20,7 @@ import {
   speciesTimelineMeta,
   type CloneSpeciesId,
 } from "../creatureCloneDsp.ts";
-import { breedById, breedsForSpecies, type BreedPreset } from "../creatureBreeds.ts";
+import { breedById, matchClosestBreed, type BreedPreset } from "../creatureBreeds.ts";
 import {
   deleteCreatureClone,
   listCreatureClones,
@@ -52,7 +52,6 @@ interface CloneUiCopy {
   curveLabel: string;
   tracks: { pitch: string; gate: string; mouth: string; gape: string; rough: string; vowel: string; drive: string };
   bodyTitle: string;
-  breedsTitle: string;
   matchedBreedPrefix: string;
   tractScale: string;
   muzzleRatio: string;
@@ -105,7 +104,6 @@ const COPY: Record<UiLang, CloneUiCopy> = {
       drive: "张力 Drive",
     },
     bodyTitle: "个体物理声道微调（实时生效）",
-    breedsTitle: "主流品种预设（点击即试听 · 键盘同步）",
     matchedBreedPrefix: "最接近品种",
     tractScale: "体型 / 声道长度",
     muzzleRatio: "吻部比例（扁脸↔长吻）",
@@ -156,7 +154,6 @@ const COPY: Record<UiLang, CloneUiCopy> = {
       drive: "Drive",
     },
     bodyTitle: "Individual Body Sculpting (Live)",
-    breedsTitle: "Mainstream Breeds (Click to Audition)",
     matchedBreedPrefix: "Closest breed",
     tractScale: "Body / Tract Size",
     muzzleRatio: "Muzzle (Flat ↔ Long)",
@@ -207,7 +204,6 @@ const COPY: Record<UiLang, CloneUiCopy> = {
       drive: "ドライブ Drive",
     },
     bodyTitle: "個体声道の微調整（リアルタイム）",
-    breedsTitle: "主要品種プリセット（クリックで試聴）",
     matchedBreedPrefix: "近い品種",
     tractScale: "体格 / 声道長",
     muzzleRatio: "マズル比（短頭↔長頭）",
@@ -696,14 +692,13 @@ export function CreatureCloneStudio() {
   const copy = COPY[uiLang];
 
   const creature = useStore((s) => s.creature);
+  const creatureBodies = useStore((s) => s.creatureBodies);
   const setCreature = useStore((s) => s.setCreature);
   const setCreatureBody = useStore((s) => s.setCreatureBody);
-  const playCall = useStore((s) => s.playCall);
   const playCustomCall = useStore((s) => s.playCustomCall);
   const live = useLiveCreature(creature);
 
   const [species, setSpecies] = useState<CloneSpeciesId>(() => (isCloneSpecies(creature) ? creature : "cat"));
-  const [selectedBreedId, setSelectedBreedId] = useState<string | null>(null);
   const [packs, setPacks] = useState<CreatureClonePack[]>([]);
   const [activePackId, setActivePackId] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
@@ -804,7 +799,6 @@ export function CreatureCloneStudio() {
       setDiagText(
         `${res.diagnostics.detectedRegime} · F0 ${Math.round(res.diagnostics.medianF0Hz)} Hz · ${res.diagnostics.trimmedDurationSec}s${mbStr}`,
       );
-      setSelectedBreedId(res.diagnostics.matchedBreedId);
       activatePack(pack);
       // Audition immediately
       playCustomCall(pack.call);
@@ -879,8 +873,8 @@ export function CreatureCloneStudio() {
   };
 
   const handleNewTemplate = async () => {
-    const breed = selectedBreedId ? breedById(selectedBreedId) : undefined;
-    const validBreed = breed && breed.speciesId === species ? breed : undefined;
+    const activeBody = creatureBodies[species];
+    const validBreed = activeBody ? matchClosestBreed(species, activeBody)?.breed : undefined;
     const label = nameInput.trim() || (validBreed ? validBreed.name[uiLang] : `${copy.species[species].label} #${packs.length + 1}`);
     const pack = createTemplatePack(species, label, validBreed);
     await saveCreatureClone(pack);
@@ -889,30 +883,6 @@ export function CreatureCloneStudio() {
     setDiagText(null);
     activatePack(pack);
     playCustomCall(pack.call);
-  };
-
-  const handleSelectBreed = (breed: BreedPreset) => {
-    setSelectedBreedId(breed.id);
-    setSpecies(breed.speciesId);
-    if (creature !== breed.speciesId) setCreature(breed.speciesId);
-    const bodyCopy: CreatureBodyProfile = {
-      ...breed.body,
-      eqGainsDb: [...breed.body.eqGainsDb] as [number, number, number, number, number, number],
-    };
-    setCreatureBody(bodyCopy, breed.speciesId);
-    // If a clone pack of the same species is open, leave it untouched until user edits; otherwise audition breed showcase call!
-    if (activePack && activePack.speciesId === breed.speciesId) {
-      updateActivePack((p) => ({ ...p, body: bodyCopy }), true);
-    }
-    if (breed.showcaseKeys?.length) {
-      playCustomCall({
-        id: `breed:${breed.id}`,
-        keys: breed.showcaseKeys,
-        pitchRef: breed.showcasePitchRef,
-      });
-    } else {
-      playCall(breed.showcaseCall);
-    }
   };
 
   const updateActivePack = (updater: (p: CreatureClonePack) => CreatureClonePack, persist: boolean) => {
@@ -973,31 +943,6 @@ export function CreatureCloneStudio() {
             <span>{copy.species[sp].label}</span>
           </button>
         ))}
-      </div>
-
-      {/* 1b. Mainstream Breed Presets Grid (8 Dog / 7 Cat / 3 Bird) */}
-      <div className="st-cc-breeds">
-        <span className="st-cc-breeds-title">{copy.breedsTitle}</span>
-        <div className="st-cc-breed-grid">
-          {breedsForSpecies(species).map((b) => {
-            const on = selectedBreedId === b.id;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                className={`st-cc-breed-btn${on ? " active" : ""}`}
-                aria-pressed={on}
-                onClick={() => handleSelectBreed(b)}
-              >
-                <span className="st-cc-breed-head">
-                  <span aria-hidden="true">{b.emoji}</span>
-                  <span className="st-cc-breed-name">{b.name[uiLang]}</span>
-                </span>
-                <span className="st-cc-breed-tag">{b.tag[uiLang]}</span>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* 2. Capture / Upload Controls */}

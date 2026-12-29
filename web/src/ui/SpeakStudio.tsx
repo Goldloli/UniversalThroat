@@ -1083,12 +1083,35 @@ export function SpeakStudio() {
 
   const isDogMode = creature === "wolf" && Boolean(creatureBodies.wolf);
   const activeDogBreed = isDogMode && creatureBodies.wolf ? matchClosestBreed("wolf", creatureBodies.wolf)?.breed : undefined;
-  const dogBreeds = breedsForSpecies("wolf");
+  const activeSpeciesBreeds = isDogMode
+    ? breedsForSpecies("wolf")
+    : creature === "cat" || creature === "songbird"
+      ? breedsForSpecies(creature)
+      : [];
+  const activeSpeciesBreed = isDogMode
+    ? activeDogBreed
+    : creature === "cat"
+      ? (creatureBodies.cat ? matchClosestBreed("cat", creatureBodies.cat)?.breed : breedById("cat_tabby"))
+      : creature === "songbird"
+        ? (creatureBodies.songbird ? matchClosestBreed("songbird", creatureBodies.songbird)?.breed : breedById("bird_thrush"))
+        : undefined;
   const dogLabel: Record<UiLang, string> = { zh: "狗", en: "Dog", ja: "犬" };
   const dogBlurb: Record<UiLang, string> = {
     zh: "家犬声道与 8 大主流犬种：从吉娃娃清脆短吠到藏獒浑厚胸腔吠叫，支持汪汪弹唱与录音克隆。",
     en: "Domestic dog airway & 8 mainstream breeds — from crisp Chihuahua yaps to deep Tibetan Mastiff barks, pitched-bark singing & cloning.",
     ja: "家庭犬の声道と主要 8 犬種：チワワの高音からチベタン・マスティフの低音吠え、ワンワン歌唱・音声クローン対応。",
+  };
+
+  const playBreedShowcase = (breed: ReturnType<typeof breedById>) => {
+    if (breed?.showcaseKeys?.length) {
+      playCustomCall({
+        id: `breed:${breed.id}`,
+        keys: breed.showcaseKeys,
+        pitchRef: breed.showcasePitchRef,
+      });
+    } else if (breed?.showcaseCall) {
+      playCall(breed.showcaseCall);
+    }
   };
 
   const playActiveDogBark = (breedOverride = activeDogBreed) => {
@@ -1106,6 +1129,24 @@ export function SpeakStudio() {
         keys: WOLF_DEFAULT_BARK_KEYS,
         pitchRef: WOLF_DEFAULT_BARK_PITCH_REF,
       });
+    }
+  };
+
+  const selectSpeciesBreed = (breedId: string) => {
+    const chosen = breedById(breedId);
+    if (!chosen) return;
+    setCreatureBody(
+      {
+        ...chosen.body,
+        eqGainsDb: [...chosen.body.eqGainsDb] as [number, number, number, number, number, number],
+      },
+      chosen.speciesId,
+    );
+    if (creature !== chosen.speciesId) setCreature(chosen.speciesId);
+    if (chosen.speciesId === "wolf") {
+      playActiveDogBark(chosen);
+    } else {
+      playBreedShowcase(chosen);
     }
   };
 
@@ -1603,7 +1644,9 @@ export function SpeakStudio() {
                     <h2 className="st-creature-name">
                       {isDogMode
                         ? `${activeDogBreed?.emoji ?? "🐶"} ${dogLabel[uiLang]}${activeDogBreed ? ` · ${activeDogBreed.name[uiLang]}` : ""}`
-                        : activeCreature.name}
+                        : activeSpeciesBreed
+                          ? `${activeCreature.name} · ${activeSpeciesBreed.name[uiLang]}`
+                          : activeCreature.name}
                     </h2>
                     <span className="st-creature-latin">
                       {isDogMode ? "Canis lupus familiaris" : activeCreature.latin}
@@ -1613,10 +1656,14 @@ export function SpeakStudio() {
                 {(isDogMode ? dogBlurb[uiLang] : activeCreature.blurb) && (
                   <p className="st-creature-blurb">{isDogMode ? dogBlurb[uiLang] : activeCreature.blurb}</p>
                 )}
-                {isDogMode && (
-                  <div className="st-creature-pills" role="group" aria-label={dogLabel[uiLang]}>
-                    {dogBreeds.map((b) => {
-                      const active = activeDogBreed?.id === b.id;
+                {activeSpeciesBreeds.length > 0 && (
+                  <div
+                    className="st-creature-pills"
+                    role="group"
+                    aria-label={isDogMode ? dogLabel[uiLang] : activeCreature.name}
+                  >
+                    {activeSpeciesBreeds.map((b) => {
+                      const active = activeSpeciesBreed?.id === b.id;
                       return (
                         <button
                           key={b.id}
@@ -1624,7 +1671,7 @@ export function SpeakStudio() {
                           className={`st-chip${active ? " on" : ""}`}
                           aria-pressed={active}
                           title={b.tag[uiLang]}
-                          onClick={() => selectDogEntry(b.id)}
+                          onClick={() => selectSpeciesBreed(b.id)}
                         >
                           {b.emoji} {b.name[uiLang]}
                         </button>
@@ -1638,9 +1685,15 @@ export function SpeakStudio() {
                     : activeCreature.calls
                   ).map((c) => {
                     const isWolfBark = activeCreature.id === "wolf" && c.id === "bark";
+                    const isBreedShowcaseCall = Boolean(
+                      !isWolfBark &&
+                      activeSpeciesBreed?.showcaseKeys?.length &&
+                      activeSpeciesBreed.showcaseCall === c.id,
+                    );
                     const playing =
                       liveCreature?.call === c.id ||
-                      (isWolfBark && Boolean(liveCreature?.call?.startsWith("bark:") || liveCreature?.call?.startsWith("breed:dog_")));
+                      (isWolfBark && Boolean(liveCreature?.call?.startsWith("bark:") || liveCreature?.call?.startsWith("breed:dog_"))) ||
+                      (isBreedShowcaseCall && liveCreature?.call === `breed:${activeSpeciesBreed?.id}`);
                     return (
                       <button
                         key={c.id}
@@ -1652,6 +1705,8 @@ export function SpeakStudio() {
                             engine.stopCall();
                           } else if (isWolfBark) {
                             playActiveDogBark();
+                          } else if (isBreedShowcaseCall) {
+                            playBreedShowcase(activeSpeciesBreed);
                           } else {
                             playCall(c.id);
                           }
