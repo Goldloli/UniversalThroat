@@ -118,7 +118,7 @@ const shapes = [
 // A coarse search over actual model outputs. These are perceptual controls, not anatomical estimates.
 export function fit(module: WebAssembly.Module, clips: Clip[]) {
   const obs = clips.map(describe).filter(v=>v!==null);
-  if (!obs.length) throw new Error("没听清。换一段单只猫的叫声试试，尽量避开说话声和音乐。");
+  if (!obs.length) throw new Error("FIT_NO_SIGNAL");
   const hz = median(obs.map(x=>x.hz));
   const tilt = median(obs.map(x=>x.tilt)), edge = median(obs.map(x=>x.edge));
   const noise = median(obs.map(x=>x.noise));
@@ -134,7 +134,7 @@ export function fit(module: WebAssembly.Module, clips: Clip[]) {
       result={...p,pitch:clamp(p.pitch*hz/sim.hz,280,925)};
     }
   }
-  if (!result) throw new Error("这次没能匹配到稳定的猫声，请再试一段。");
+  if (!result) throw new Error("FIT_NO_MATCH");
   return {profile:result, used:obs.length};
 }
 
