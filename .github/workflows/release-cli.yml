@@ -43,12 +43,12 @@ jobs:
             ext: ""
             archive: tar.gz
           - label: macos-arm64
-            os: macos-14
+            os: macos-15
             target: aarch64-apple-darwin
             ext: ""
             archive: tar.gz
           - label: macos-x86_64
-            os: macos-14
+            os: macos-15
             target: x86_64-apple-darwin
             ext: ""
             archive: tar.gz
