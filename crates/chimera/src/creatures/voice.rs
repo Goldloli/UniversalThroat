@@ -10,11 +10,11 @@
 use super::bio_cavity::{BioCavityState, BioCavityWeights, pack_ctrl, species_index};
 use super::build::dx_min;
 use super::clone::{CreatureBodyProfile, CreatureTimbreFilter, roughness_param_key};
-use super::song::{CreatureNote, CreatureSongOpts, SONG_CALL_ID, plan_creature_song};
+use super::song::{CreatureNote, CreatureSongOpts, SONG_CALL_ID, plan_creature_song_styled};
 use super::types::{CallPlan, CallTarget, CreatureDef, CreatureSim, Curve, GateTimes, ParamRole};
 use crate::airway::decimator::Decimator;
 use crate::airway::network::{Tube, tiny};
-use crate::math::{PI, exp, js_max, js_min, js_round, js_sign, pow, sqrt, tanh};
+use crate::math::{PI, exp, js_max, js_min, js_round, js_sign, ln, pow, sqrt, tanh};
 use serde::ser::{SerializeMap, Serializer};
 use serde::Serialize;
 use std::sync::Arc;
@@ -431,7 +431,19 @@ impl CreatureVoice {
     /// Sing a melody (`[midi, beats]`) using this creature's species-tailored articulation and
     /// musical register. Returns `true` if the melody contained at least one pitched note.
     pub fn play_song(&mut self, notes: &[CreatureNote], opts: CreatureSongOpts) -> bool {
-        let plan = plan_creature_song(self.def, notes, opts);
+        self.play_song_styled(notes, opts, 0)
+    }
+
+    /// Sing a melody with an optional performance `style` (`0` = melodic, `1` = pitched-bark on
+    /// `wolf`). Automatically quantizes any active breed's `pitch_scale` to exact concert-pitch
+    /// semitones so every breed sings in tune in its authentic size register.
+    pub fn play_song_styled(&mut self, notes: &[CreatureNote], mut opts: CreatureSongOpts, style: u8) -> bool {
+        if !self.body_profile.is_default() && (self.body_profile.pitch_scale - 1.0).abs() > 1e-4 {
+            let max_up = if self.def.id == "cat" { 5.0 } else { 8.0 };
+            let breed_st = js_round(12.0 * ln(self.body_profile.pitch_scale) / ln(2.0)).clamp(-5.0, max_up);
+            opts.key_shift += breed_st;
+        }
+        let plan = plan_creature_song_styled(self.def, notes, opts, style);
         if plan.keys.is_empty() {
             self.end_call();
             return false;
@@ -583,9 +595,9 @@ impl CreatureVoice {
         self.sim.flush_tiny();
         self.timbre_filter.flush_tiny();
         if !self.body_profile.is_default() {
-            // Custom cloned calls already hold exact target Hz in their keyframes; avoid double-shifting.
-            let is_custom_call = matches!(self.call, Some(ActiveCall { source: CallSource::Custom(tag), .. }) if tag == CUSTOM_CALL_ID);
-            let p_scale = if is_custom_call { 1.0 } else { self.body_profile.pitch_scale };
+            // Custom cloned calls & songs already carry exact target Hz in their keyframes; avoid double-shifting.
+            let is_custom_or_song = matches!(self.call, Some(ActiveCall { source: CallSource::Custom(_), .. }));
+            let p_scale = if is_custom_or_song { 1.0 } else { self.body_profile.pitch_scale };
             let r_bias = self.body_profile.roughness_bias;
             let n_bias = self.body_profile.nasal_bias;
             for (i, p) in self.def.params.iter().enumerate() {
@@ -665,11 +677,11 @@ impl CreatureVoice {
                     if !v.is_finite() {
                         v = 0.0;
                     }
-                    // CHBC0002 hybrid-phase Bio-Cavity elevates domestic cat & wolf/dog singing
-                    // with lifelike mammalian vocal-tract acoustics while preserving melody; keep
-                    // songbird, frog, elk, elephant, seal, and alligator on pure FDTD for clean pitch.
+                    // CHBC0002-v6 hybrid-phase Bio-Cavity elevates domestic cat, wolf/dog, and
+                    // songbird singing with lifelike biological vocal-tract acoustics while preserving
+                    // concert pitch; keep frog, elk, elephant, seal, and alligator on pure FDTD.
                     let singing_bypass = matches!(self.call, Some(ActiveCall { source: CallSource::Custom(id), .. }) if id == SONG_CALL_ID)
-                        && !matches!(self.def.id, "cat" | "wolf");
+                        && !matches!(self.def.id, "cat" | "wolf" | "songbird");
                     if self.bio_cavity_enabled
                         && !singing_bypass
                         && let Some(bc) = self.bio_cavity.as_mut()

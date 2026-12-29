@@ -297,8 +297,14 @@ impl Engine {
     /// Sing a melody (`[midi, beats]`) on the active creature. Returns `false` if no creature is
     /// active or the melody has no pitched notes.
     pub fn play_creature_song(&mut self, notes: &[CreatureNote], opts: CreatureSongOpts) -> bool {
+        self.play_creature_song_styled(notes, opts, 0)
+    }
+
+    /// Sing a melody with an optional performance `style` (`0` = melodic, `1` = pitched-bark on
+    /// `wolf`).
+    pub fn play_creature_song_styled(&mut self, notes: &[CreatureNote], opts: CreatureSongOpts, style: u8) -> bool {
         match self.creature.as_mut() {
-            Some(c) => c.play_song(notes, opts),
+            Some(c) => c.play_song_styled(notes, opts, style),
             None => false,
         }
     }

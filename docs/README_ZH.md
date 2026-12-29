@@ -106,15 +106,17 @@
 
 ### 🎶 动物唱歌与交互式旋律编排（一键直达示例）
 
-全部 8 种动物声道都可以准音高演唱任意旋律 —— 零采样、纯 Rust 零分配 `plan_creature_song` 引擎，猫与犬科搭配 `CHBC0002` 混合相位 Bio-Cavity。点击下方任意链接即可直达对应物种与曲目，演唱中可实时切换“歌手”，或展开内置的 **10 音阶可视化钢琴卷帘编排器** 自由写歌并一键复制分享链接：
+全部 8 种动物声道都可以准音高演唱任意旋律 —— 零采样、纯 Rust 零分配 `plan_creature_song_styled` 引擎，支持品种级标准音高量化与降噪版 `CHBC0002-v6` 混合相位 Bio-Cavity（覆盖猫、狗/狼与鸣禽）。点击下方任意链接即可直达对应物种与曲目，演唱中可实时切换“歌手”或切换 **🐶 汪汪弹唱 / 🐺 狼嚎美声**，也可展开内置的 **10 音阶可视化钢琴卷帘编排器** 自由写歌并一键复制分享链接：
 
 | 演唱动物 | 发声器官与声学亮点 | 示例曲目 | 快速直达 |
 |---|---|---|---|
-| 🐱 **家猫（喵声女高音）** | 连续“m-ee-aa-ow”猫咪滑音 + `CHBC0002` 生物声腔（Astra `4.50` MOS） | 《小星星》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐺 **哈士奇 / 狼** | 连贯狼嚎滑音 + 气声起收与犬科胸腔共振（`CHBC0002`） | 《欢乐颂》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode) |
-| 🐦 **鸣禽（金丝雀鸣管）** | 双膜鸣管弯曲啾鸣起音 + 长音高频颤音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
+| 🐱 **家猫（喵声女高音）** | 连续“m-ee-aa-ow”猫咪滑音 + `CHBC0002-v6` 生物声腔（Astra `4.50` MOS） | 《小星星》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
+| 🐕 **金毛（汪汪弹唱）** | 饱满胸腔共鸣的准音高“汪！”式主旋律 + `CHBC0002-v6` | 《小星星》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
+| 🐶 **柯基（汪汪弹唱）** | 音高自适应小型犬利落短“汪！”弹唱，节拍清晰零拖尾杂音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
+| 🐺 **哈士奇 / 狼** | 连贯狼嚎滑音 + 气声起收与犬科胸腔共振（`CHBC0002-v6`） | 《欢乐颂》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
+| 🐦 **鸣禽（金丝雀鸣管）** | 双膜鸣管 + 降噪 `CHBC0002-v6` 羽化啾鸣起音与高频颤音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
+| 🍼 **小奶猫 / 幼猫** | 标准音高量化 `0.62×` 幼猫声道 + 清脆甜糯高音喵唱 | 《生日快乐》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
 | 🐸 **牛蛙低音合唱** | 声囊动态鼓胀 + 律动呱鸣脉冲质感 | 《五声小调》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=frog&song=penta) |
-| 🍼 **小奶猫 / 幼猫** | `0.62×` 幼猫声道缩比 + 清脆高音甜糯喵唱 | 《生日快乐》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
 | 🦌 **落基山麋鹿** | 高音号角主旋律 + 句尾喉部粗犷收声 | 《玛丽有只小羊羔》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=elk&song=lamb) |
 
 > **小技巧**：URL 末尾加上 `&arrange=1`（如[直接打开猫咪编排网格](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）可自动展开音符编排器；编好旋律后点击右上角 **🔗 分享链接** 即可生成带自定义音符的专属直达链接。

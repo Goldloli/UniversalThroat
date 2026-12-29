@@ -339,7 +339,12 @@ class ChimeraProcessor extends AudioWorkletProcessor {
       }
       case "creatureSong": {
         if (!this.creature || typeof x.engine_play_creature_song !== "function") break;
-        this.engineJson("engine_play_creature_song", { notes: m.notes, bpm: m.bpm, key: m.key ?? 0 });
+        this.engineJson("engine_play_creature_song", {
+          notes: m.notes,
+          bpm: m.bpm,
+          key: m.key ?? 0,
+          style: m.style ?? 0,
+        });
         break;
       }
       case "stopCall":

@@ -35,16 +35,14 @@ function makeDogBarkKeys(pulses: DogBarkPulse[]): CallKey[] {
   for (const p of pulses) {
     const t0 = p.t0;
     const nasal = p.nasal ?? 0.04;
-    const tAtt = t0 + Math.min(0.026, p.dur * 0.20);
-    const tPk1 = t0 + p.dur * 0.40;
-    const tPk2 = t0 + p.dur * 0.70;
-    const tTail = t0 + p.dur * 0.88;
+    const tAtt = t0 + Math.min(0.024, p.dur * 0.18);
+    const tPk1 = t0 + p.dur * 0.36;
+    const tPk2 = t0 + p.dur * 0.78;
     const tRel = t0 + p.dur;
     keys.push({ t: t0, v: { gate: 0.0, pitch: p.f0Start, mouth: 0.22, tongue: p.tongue - 0.04, rough: p.roughOn, nasal, pressure: 11.5 } });
-    keys.push({ t: tAtt, v: { gate: 0.96, pitch: p.f0Peak * 0.95, mouth: p.mouth * 0.82, tongue: p.tongue + 0.01, rough: p.roughOn, nasal, pressure: p.press * 0.90 }, curve: "exp" });
+    keys.push({ t: tAtt, v: { gate: 0.96, pitch: p.f0Peak * 0.96, mouth: p.mouth * 0.84, tongue: p.tongue + 0.01, rough: p.roughOn, nasal, pressure: p.press * 0.92 }, curve: "exp" });
     keys.push({ t: tPk1, v: { gate: 1.0, pitch: p.f0Peak, mouth: p.mouth, tongue: p.tongue + 0.03, rough: p.roughMid, nasal, pressure: p.press }, curve: "exp" });
-    keys.push({ t: tPk2, v: { gate: 0.88, pitch: p.f0Peak * 0.96, mouth: p.mouth * 0.64, tongue: p.tongue - 0.02, rough: p.roughOff, nasal, pressure: p.press * 0.70 }, curve: "exp" });
-    keys.push({ t: tTail, v: { gate: 0.42, pitch: p.f0End * 1.03, mouth: 0.32, tongue: p.tongue - 0.04, rough: Math.min(0.80, p.roughOff + 0.05), nasal, pressure: 13.0 }, curve: "exp" });
+    keys.push({ t: tPk2, v: { gate: 0.84, pitch: p.f0Peak * 0.95, mouth: p.mouth * 0.72, tongue: p.tongue - 0.01, rough: p.roughOff, nasal, pressure: p.press * 0.80 }, curve: "exp" });
     keys.push({ t: tRel, v: { gate: 0.0, pitch: p.f0End, mouth: 0.20, tongue: p.tongue - 0.05, rough: p.roughOff, nasal, pressure: 9.0 }, curve: "exp" });
   }
   return keys;
@@ -153,8 +151,8 @@ export const BREED_PRESETS: readonly BreedPreset[] = [
     showcaseCall: "bark",
     showcasePitchRef: 425,
     showcaseKeys: makeDogBarkKeys([
-      { t0: 0.05, dur: 0.155, f0Start: 385, f0Peak: 445, f0End: 375, mouth: 0.90, tongue: 0.49, roughOn: 0.66, roughMid: 0.59, roughOff: 0.65, press: 27.0, nasal: 0.03 },
-      { t0: 0.37, dur: 0.180, f0Start: 365, f0Peak: 420, f0End: 345, mouth: 0.94, tongue: 0.48, roughOn: 0.68, roughMid: 0.62, roughOff: 0.67, press: 28.0, nasal: 0.03 },
+      { t0: 0.05, dur: 0.145, f0Start: 375, f0Peak: 435, f0End: 365, mouth: 0.88, tongue: 0.48, roughOn: 0.64, roughMid: 0.56, roughOff: 0.60, press: 26.5, nasal: 0.03 },
+      { t0: 0.34, dur: 0.195, f0Start: 345, f0Peak: 405, f0End: 330, mouth: 0.95, tongue: 0.46, roughOn: 0.68, roughMid: 0.60, roughOff: 0.64, press: 28.0, nasal: 0.03 },
     ]),
     body: {
       tractScale: 0.78,

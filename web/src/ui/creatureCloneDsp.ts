@@ -62,15 +62,15 @@ interface SpeciesRef {
 }
 
 const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
-  // Calibrated directly against 48 kHz WASM + CHBC0002 Hybrid-Phase Bio-Cavity canonical renders
+  // Calibrated directly against 48 kHz WASM + CHBC0002-v6 Hybrid-Phase Bio-Cavity canonical renders
   // (eliminating phantom bass cuts / treble boosts on cloned real dogs, cats, and songbirds).
   wolf: {
     f0Min: 50,
     f0Max: 1800,
-    nominalPitch: 465,
-    nominalCentroid: 1268,
+    nominalPitch: 467,
+    nominalCentroid: 1180,
     nominalRough: 0.30,
-    nominalLtas: [-11.54, 23.83, 19.96, 6.50, -14.08, -24.66],
+    nominalLtas: [-5.50, 27.00, 20.35, 1.00, -17.00, -25.85],
     primaryParam: "mouth",
     secondaryParam: "rough",
     pressureLo: 7.5,
@@ -80,9 +80,9 @@ const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
     f0Min: 170,
     f0Max: 1850,
     nominalPitch: 648,
-    nominalCentroid: 2650,
+    nominalCentroid: 2554,
     nominalRough: 0.28,
-    nominalLtas: [-16.51, -3.46, 8.53, 13.88, 3.56, -6.00],
+    nominalLtas: [-16.93, 0.18, 10.95, 15.21, 1.98, -11.40],
     primaryParam: "mouth",
     secondaryParam: "vowel",
     pressureLo: 5.5,
@@ -91,10 +91,10 @@ const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
   songbird: {
     f0Min: 900,
     f0Max: 8800,
-    nominalPitch: 3023,
-    nominalCentroid: 3597,
+    nominalPitch: 3006,
+    nominalCentroid: 3780,
     nominalRough: 0.32,
-    nominalLtas: [-11.29, -13.32, -5.16, 29.18, 10.02, -9.43],
+    nominalLtas: [-30.99, -27.10, 0.35, 35.87, 19.50, 2.36],
     primaryParam: "gape",
     secondaryParam: "drive",
     pressureLo: 0.45,
@@ -104,7 +104,7 @@ const SPECIES_REFS: Record<CloneSpeciesId, SpeciesRef> = {
 
 // Canine bark regime has substantially warmer sub-600 Hz chest body than long melodic howls.
 const WOLF_BARK_NOMINAL_LTAS: [number, number, number, number, number, number] = [
-  13.37, 20.66, 14.45, -1.40, -18.06, -29.02,
+  12.05, 19.71, 15.25, 0.81, -17.53, -30.29,
 ];
 
 export function speciesTimelineMeta(speciesId: CloneSpeciesId): {
@@ -790,27 +790,39 @@ export function extractAnimalClone(
   const effNominalLtas = isCanineBark ? WOLF_BARK_NOMINAL_LTAS : ref.nominalLtas;
   const effNominalCent = isCanineBark ? 1050 : ref.nominalCentroid;
 
-  // Orthogonal decomposition: extract smooth 1.8 kHz high-shelf tilt first, then bounded 6-band residual EQ
-  const rawDiff = ltasDb.map((v, bi) => v - effNominalLtas[bi]);
+  // Orthogonal decomposition: extract smooth 1.8 kHz high-shelf tilt first, then bounded 6-band residual EQ.
+  // For songbirds (f0 >= 900 Hz), ignore sub-580 Hz ambient wind/room floor in bands 0-1 so outdoor noise
+  // never biases body size or triggers a phantom bass boost.
+  const rawDiff = ltasDb.map((v, bi) => (speciesId === "songbird" && bi < 2 ? 0 : v - effNominalLtas[bi]));
   const hiMean = (rawDiff[3] + rawDiff[4] + rawDiff[5]) / 3;
-  const loMean = (rawDiff[0] + rawDiff[1] + rawDiff[2]) / 3;
+  const loMean = speciesId === "songbird" ? rawDiff[2] : (rawDiff[0] + rawDiff[1] + rawDiff[2]) / 3;
   const tiltDiff = hiMean - loMean;
 
-  // Combine spectral centroid ratio with in-band formant LTAS balance (excluding sub-F0 band[0] on cats
-  // so pure-FDTD vs Bio-Cavity sub-220 Hz noise floor never biases feline body size).
+  // Combine spectral centroid ratio with in-band formant LTAS balance (down-weighting sub-F0 band[0]
+  // when F0 > 280 Hz so pure-FDTD vs Bio-Cavity sub-220 Hz floor never biases body size, while keeping
+  // full band[0] sensitivity for deep giant breeds like Mastiffs whose F0 sits inside 60–220 Hz).
   const centRatio = effNominalCent / Math.max(200, medianCentroid);
+  const subBandW = medianF0 < 280 ? 1.0 : 0.25;
   const lowEndShift =
     speciesId === "cat"
       ? (rawDiff[1] + 0.5 * rawDiff[2] - rawDiff[3] - 0.5 * rawDiff[4]) * 0.010
-      : (rawDiff[0] + rawDiff[1] - rawDiff[3] - rawDiff[4]) * 0.012;
+      : speciesId === "wolf"
+        ? (rawDiff[0] * subBandW + rawDiff[1] + 0.4 * rawDiff[2] - rawDiff[3]) * 0.014
+        : (rawDiff[0] * subBandW + rawDiff[1] - rawDiff[3] - rawDiff[4]) * 0.012;
   const effNominalPitch =
     speciesId === "wolf" ? (isCanineBark ? 255 : 465) : ref.nominalPitch;
   const pitchScale = roundN(clamp(medianF0 / effNominalPitch, 0.45, 2.15), 3);
   // Gently anchor tractScale with pitch-consistent allometry so a normal adult cat with warm centroid
   // (e.g. EU Shorthair 818 Hz / 1250 Hz) is not mis-scaled into a 1.32x giant Maine Coon.
-  const centTract = Math.pow(centRatio, 0.62) * Math.exp(clamp(lowEndShift, -0.26, 0.26));
-  const pitchTract = Math.pow(effNominalPitch / Math.max(80, medianF0), 0.42);
-  const rawTract = speciesId === "cat" ? 0.58 * centTract + 0.42 * pitchTract : centTract;
+  const centExp = speciesId === "wolf" ? 0.88 : 0.62;
+  const centTract = Math.pow(centRatio, centExp) * Math.exp(clamp(lowEndShift, -0.26, 0.26));
+  const pitchTract = Math.pow(effNominalPitch / Math.max(80, medianF0), speciesId === "wolf" ? 0.85 : 0.42);
+  const rawTract =
+    speciesId === "cat"
+      ? 0.58 * centTract + 0.42 * pitchTract
+      : speciesId === "wolf"
+        ? 0.75 * centTract + 0.25 * pitchTract
+        : centTract;
   const tractScale = roundN(
     speciesId === "cat" ? clamp(rawTract, 0.60, 1.32) : clamp(rawTract, 0.42, 1.44),
     3,

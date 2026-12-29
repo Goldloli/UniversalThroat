@@ -106,15 +106,17 @@
 
 ### 🎶 動物ソング & インタラクティブ編曲（ワンクリック試聴例）
 
-8 種すべての動物声道が正確な音程で任意のメロディを歌えます（ゼロサンプル・ゼロアロケーション Rust `plan_creature_song` ＋ 猫・イヌ科は `CHBC0002` ハイブリッド位相 Bio-Cavity 対応）。下のリンクからそのまま試聴・編曲画面へジャンプでき、歌いながら動物をリアルタイム切替したり、**10 音階ピアノロール**で自作メロディの共有リンクを作成できます：
+8 種すべての動物声道が正確な音程で任意のメロディを歌えます（ゼロサンプル・ゼロアロケーション Rust `plan_creature_song_styled`、品種別コンサートピッチ量子化＋ノイズ除去済み `CHBC0002-v6` ハイブリッド位相 Bio-Cavity を猫・犬/狼・鳴禽すべてに搭載）。下のリンクから試聴・編曲へ直行でき、**🐶 ワンワン歌唱 / 🐺 遠吠え歌唱** のリアルタイム切替や **10 音階ピアノロール** での共有リンク作成が可能です：
 
 | シンガー | 発声器官・音響の特徴 | 楽曲例 | クイックリンク |
 |---|---|---|---|
-| 🐱 **イエネコ** | 連続「ミャオ」母音グライド + `CHBC0002` Bio-Cavity（Astra `4.50` MOS） | *きらきら星* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐺 **ハスキー / オオカミ** | 滑らかな遠吠えグライド + 息遣い豊かなイヌ科共鳴（`CHBC0002`） | *歓喜の歌* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode) |
-| 🐦 **鳴禽（カナリア鳴管）** | 双声鳴管の曲線チャープ立ち上がり + 高速トリル | *ジングルベル* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
+| 🐱 **イエネコ** | 連続「ミャオ」母音グライド + `CHBC0002-v6` Bio-Cavity（Astra `4.50` MOS） | *きらきら星* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
+| 🐕 **ゴールデンレトリバー（ワンワン歌唱）** | 豊かな胸腔共鳴の音程付き「ワン！」メロディ + `CHBC0002-v6` | *きらきら星* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
+| 🐶 **コーギー（ワンワン歌唱）** | 高音域に適応した歯切れよい小型犬ワンワン歌唱 | *ジングルベル* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
+| 🐺 **ハスキー / オオカミ** | 滑らかな遠吠えグライド + 息遣い豊かなイヌ科共鳴（`CHBC0002-v6`） | *歓喜の歌* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
+| 🐦 **鳴禽（カナリア鳴管）** | 双声鳴管 + ノイズ除去済み `CHBC0002-v6` チャープ & トリル | *ジングルベル* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
+| 🍼 **子猫** | コンサートピッチ量子化 `0.62×` 子猫声道 + 繊細な高音ミャオ | *ハッピーバースデー* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
 | 🐸 **ウシガエル低音合唱** | 鳴嚢の動的膨張 + リズミカルなパルス鳴き質感 | *五音階メロディ* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=frog&song=penta) |
-| 🍼 **子猫** | `0.62×` スケールの子猫声道 + 繊細な高音ミャオ | *ハッピーバースデー* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
 | 🦌 **エルク（ヘラジカ）** | 澄んだ高音ビューグル主旋律 + 語尾の喉声リリース | *メリーさんの羊* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=elk&song=lamb) |
 
 > **ヒント**：URL に `&arrange=1` を付けると（例：[猫のメロディグリッドを直接開く](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）音符グリッドが開いた状態で起動し、**🔗 リンク共有** で自作メロディの URL をコピーできます。

@@ -126,6 +126,8 @@ const COPY: Record<UiLang, {
   share: string;
   copied: string;
   deepLinkReady: (who: string, song: string) => string;
+  dogBarkSing: string;
+  dogHowlSing: string;
   bpm: string;
   key: string;
   shuffle: string;
@@ -143,6 +145,8 @@ const COPY: Record<UiLang, {
     share: "分享链接",
     copied: "已复制",
     deepLinkReady: (who, song) => `▶ 点此立即试听：${who} 演唱《${song}》`,
+    dogBarkSing: "🐶 汪汪弹唱",
+    dogHowlSing: "🐺 狼嚎美声",
     bpm: "速度",
     key: "移调",
     shuffle: "随机旋律",
@@ -160,6 +164,8 @@ const COPY: Record<UiLang, {
     share: "Share",
     copied: "Copied",
     deepLinkReady: (who, song) => `▶ Tap to Listen: ${who} singing "${song}"`,
+    dogBarkSing: "🐶 Bark Sing",
+    dogHowlSing: "🐺 Melodic Howl",
     bpm: "BPM",
     key: "Key",
     shuffle: "Random",
@@ -177,6 +183,8 @@ const COPY: Record<UiLang, {
     share: "リンク共有",
     copied: "コピー済",
     deepLinkReady: (who, song) => `▶ タップして再生：${who} が歌う「${song}」`,
+    dogBarkSing: "🐶 ワンワン歌唱",
+    dogHowlSing: "🐺 遠吠え歌唱",
     bpm: "テンポ",
     key: "移調",
     shuffle: "ランダム",
@@ -222,12 +230,20 @@ function readInitialDeepLink(): {
   steps: MelodyStep[];
   bpm: number;
   keyShift: number;
+  dogStyle: 0 | 1 | null;
   fromDeepLink: boolean;
   openGrid: boolean;
 } {
   const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const customSteps = parseMelodyParam(sp?.get("melody") ?? null);
   const songParam = sp?.get("song") ?? null;
+  const styleParam = sp?.get("style")?.toLowerCase() ?? null;
+  const dogStyle: 0 | 1 | null =
+    styleParam === "bark" || styleParam === "1"
+      ? 1
+      : styleParam === "howl" || styleParam === "0"
+        ? 0
+        : null;
   const matchedPreset = songParam ? SONG_PRESETS.find((p) => p.id === songParam) : undefined;
   const bpmRaw = sp?.get("bpm");
   const keyRaw = sp?.get("key");
@@ -240,6 +256,7 @@ function readInitialDeepLink(): {
       steps: customSteps,
       bpm: parsedBpm ?? 116,
       keyShift: parsedKey,
+      dogStyle,
       fromDeepLink: true,
       openGrid: true,
     };
@@ -250,9 +267,14 @@ function readInitialDeepLink(): {
     steps: base.steps.map((s) => ({ ...s })),
     bpm: parsedBpm ?? base.bpm,
     keyShift: parsedKey,
+    dogStyle,
     fromDeepLink: Boolean(matchedPreset),
     openGrid: sp?.get("arrange") === "1",
   };
+}
+
+function isBarkingDogBreed(breedId: string | null): boolean {
+  return Boolean(breedId && breedId.startsWith("dog_") && breedId !== "dog_husky");
 }
 
 export function CreatureSingStudio() {
@@ -270,24 +292,56 @@ export function CreatureSingStudio() {
   const [steps, setSteps] = useState<MelodyStep[]>(initCfg.steps);
   const [bpm, setBpm] = useState<number>(initCfg.bpm);
   const [keyShift, setKeyShift] = useState<number>(initCfg.keyShift);
+  const [dogStyleOverride, setDogStyleOverride] = useState<0 | 1 | null>(initCfg.dogStyle);
   const [expanded, setExpanded] = useState<boolean>(initCfg.openGrid);
   const [pendingDeepLink, setPendingDeepLink] = useState<boolean>(initCfg.fromDeepLink);
   const [copied, setCopied] = useState<boolean>(false);
 
+  const activeBody = creatureBodies[creature];
+  const matchedBreed =
+    activeBody && (creature === "wolf" || creature === "cat" || creature === "songbird")
+      ? matchClosestBreed(creature, activeBody)
+      : null;
+  const activeBreedId = matchedBreed && matchedBreed.distance < 0.25 ? matchedBreed.breed.id : null;
+  const effectiveDogStyle: 0 | 1 =
+    creature === "wolf" ? (dogStyleOverride ?? (isBarkingDogBreed(activeBreedId) ? 1 : 0)) : 0;
+
   const prevCreatureRef = useRef(creature);
+  const prevBreedRef = useRef(activeBreedId);
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
   const bpmRef = useRef(bpm);
   bpmRef.current = bpm;
   const keyRef = useRef(keyShift);
   keyRef.current = keyShift;
+  const styleRef = useRef<0 | 1>(effectiveDogStyle);
+  styleRef.current = effectiveDogStyle;
 
-  const playMelody = (nextSteps: MelodyStep[] = stepsRef.current, nextBpm = bpmRef.current, nextKey = keyRef.current) => {
+  const playMelody = (
+    nextSteps: MelodyStep[] = stepsRef.current,
+    nextBpm = bpmRef.current,
+    nextKey = keyRef.current,
+    nextStyle: 0 | 1 = styleRef.current,
+  ) => {
     const notes: [number, number][] = nextSteps.map((s) => [s.midi, s.beats]);
     if (!notes.some(([m]) => m > 0)) return;
     setPendingDeepLink(false);
-    singCustomCreatureMelody(notes, nextBpm, nextKey);
+    singCustomCreatureMelody(notes, nextBpm, nextKey, creature === "wolf" ? nextStyle : 0);
   };
+
+  // When switching between barking dog breeds and Husky/Wolf, let breed auto-pick Bark Sing vs Howl.
+  useEffect(() => {
+    if (prevBreedRef.current !== activeBreedId) {
+      prevBreedRef.current = activeBreedId;
+      if (creature === "wolf") {
+        setDogStyleOverride(null);
+        const autoStyle: 0 | 1 = isBarkingDogBreed(activeBreedId) ? 1 : 0;
+        if (engine.latestCreature?.t.call === "__song__") {
+          playMelody(stepsRef.current, bpmRef.current, keyRef.current, autoStyle);
+        }
+      }
+    }
+  }, [activeBreedId, creature]);
 
   // If the user switches species while a custom arranged song is playing, hand over our arranged melody seamlessly.
   useEffect(() => {
@@ -367,12 +421,11 @@ export function CreatureSingStudio() {
     url.search = "";
     url.searchParams.set("mode", "bestiary");
     url.searchParams.set("species", creature);
-    const activeBody = creatureBodies[creature];
-    if (activeBody && (creature === "wolf" || creature === "cat" || creature === "songbird")) {
-      const matched = matchClosestBreed(creature, activeBody);
-      if (matched && matched.distance < 0.25) {
-        url.searchParams.set("breed", matched.breed.id);
-      }
+    if (activeBreedId) {
+      url.searchParams.set("breed", activeBreedId);
+    }
+    if (creature === "wolf") {
+      url.searchParams.set("style", effectiveDogStyle === 1 ? "bark" : "howl");
     }
     if (presetId !== "custom") {
       url.searchParams.set("song", presetId);
@@ -386,10 +439,16 @@ export function CreatureSingStudio() {
     window.setTimeout(() => setCopied(false), 1800);
   };
 
+  const handleDogStyle = (next: 0 | 1) => {
+    setDogStyleOverride(next);
+    if (singing) playMelody(steps, bpm, keyShift, next);
+  };
+
   const hasNotes = steps.some((s) => s.midi > 0);
   const currentPreset = SONG_PRESETS.find((p) => p.id === presetId);
   const activeSongLabel = currentPreset ? currentPreset.name[uiLang] : "Custom";
-  const activeSingerLabel = activeDef ? `${activeDef.visual.emoji} ${activeDef.name}` : creature;
+  const activeBreedLabel = matchedBreed && matchedBreed.distance < 0.25 ? `${matchedBreed.breed.emoji} ${matchedBreed.breed.name[uiLang]}` : null;
+  const activeSingerLabel = activeBreedLabel ?? (activeDef ? `${activeDef.visual.emoji} ${activeDef.name}` : creature);
 
   return (
     <section className="st-card st-sing-card" aria-label={copy.title}>
@@ -436,6 +495,28 @@ export function CreatureSingStudio() {
         >
           {copy.deepLinkReady(activeSingerLabel, activeSongLabel)}
         </button>
+      )}
+
+      {/* Canine singing style toggle: Pitched-Bark ("Woof!") vs Melodic Howl */}
+      {creature === "wolf" && (
+        <div className="st-sing-presets" role="group" aria-label="Canine singing style">
+          <button
+            type="button"
+            className={`st-chip${effectiveDogStyle === 1 ? " on" : ""}`}
+            aria-pressed={effectiveDogStyle === 1}
+            onClick={() => handleDogStyle(1)}
+          >
+            {copy.dogBarkSing}
+          </button>
+          <button
+            type="button"
+            className={`st-chip${effectiveDogStyle === 0 ? " on" : ""}`}
+            aria-pressed={effectiveDogStyle === 0}
+            onClick={() => handleDogStyle(0)}
+          >
+            {copy.dogHowlSing}
+          </button>
+        </div>
       )}
 
       {/* Preset melodies */}

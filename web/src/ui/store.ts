@@ -88,7 +88,7 @@ interface State {
   setCreatureSongTempo: (tempo: number) => void;
   setCreatureSongKey: (semitones: number) => void;
   singCreatureSong: (tuneId?: string) => void;
-  singCustomCreatureMelody: (notes: [number, number][], bpm: number, key?: number) => void;
+  singCustomCreatureMelody: (notes: [number, number][], bpm: number, key?: number, style?: number) => void;
   /** what the keys do in the bestiary: hold the voice at a pitch (null) or trigger this call */
   keyCall: string | null;
   setKeyCall: (id: string | null) => void;
@@ -427,15 +427,17 @@ export const useStore = create<State>((set, get) => ({
     const key = get().creatureSongKey;
     get().singCustomCreatureMelody(notes, bpm, key);
   },
-  singCustomCreatureMelody: (notes, bpm, key = 0) => {
+  singCustomCreatureMelody: (notes, bpm, key = 0, style = 0) => {
     if (!notes.length) return;
     void get()
       .start()
       .then(async () => {
         if (!get().started || get().mode !== "bestiary") return;
-        if (get().creature === "cat" || get().creature === "wolf") await engine.waitForBioCavity(2500);
+        if (get().creature === "cat" || get().creature === "wolf" || get().creature === "songbird") {
+          await engine.waitForBioCavity(2500);
+        }
         if (get().started && get().mode === "bestiary") {
-          engine.playCreatureSong(notes, bpm, key);
+          engine.playCreatureSong(notes, bpm, key, style);
         }
       });
   },

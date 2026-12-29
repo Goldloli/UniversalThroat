@@ -571,8 +571,8 @@ export class AudioEngine {
   }
 
   /** Sing a melody (`[midi, beats][]`) on the active creature. */
-  playCreatureSong(notes: [number, number][], bpm: number, key = 0): void {
-    this.send({ type: "creatureSong", notes, bpm, key });
+  playCreatureSong(notes: [number, number][], bpm: number, key = 0, style = 0): void {
+    this.send({ type: "creatureSong", notes, bpm, key, style });
   }
 
   stopCall(): void {

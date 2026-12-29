@@ -18,7 +18,7 @@ pub mod wolf;
 
 pub use bio_cavity::{BioCavityState, BioCavityWeights};
 pub use clone::CreatureBodyProfile;
-pub use song::{CreatureNote, CreatureSongOpts, SONG_CALL_ID, plan_creature_song};
+pub use song::{CreatureNote, CreatureSongOpts, SONG_CALL_ID, plan_creature_song, plan_creature_song_styled};
 pub use types::{CallPlan, CreatureDef, CreatureSim, CustomCallKey};
 pub use voice::{CreatureTelemetry, CreatureVoice};
 

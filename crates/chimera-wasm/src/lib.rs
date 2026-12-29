@@ -1059,7 +1059,12 @@ pub unsafe extern "C" fn engine_play_creature_song(h: *mut Handle, ptr: *const u
     }
     let bpm = req.get("bpm").and_then(|v| v.as_f64()).unwrap_or(100.0);
     let key_shift = req.get("key").and_then(|v| v.as_f64()).unwrap_or(0.0);
-    let ok = h.engine.play_creature_song(&notes, chimera::creatures::CreatureSongOpts { bpm, key_shift });
+    let style = req.get("style").and_then(|v| v.as_u64()).unwrap_or(0) as u8;
+    let ok = h.engine.play_creature_song_styled(
+        &notes,
+        chimera::creatures::CreatureSongOpts { bpm, key_shift },
+        style,
+    );
     api::set_result(Ok(serde_json::json!({ "ok": ok })))
 }
 
