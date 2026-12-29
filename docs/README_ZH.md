@@ -16,15 +16,15 @@
 
 **零安装、零 Python、零录音采样**：打开网页即可 **5 秒离线克隆声音**、像捏脸一样重塑声道解剖，实时说中 / 英 / 日文与 IPA、带情绪演绎、纯物理唱歌、Beatbox，甚至化身为鸣禽、海豹、狼与大象等 **8 种生灵** —— **100% 离线运行**。
 
-[**如果它唱了一首从没唱过的歌，你还能听出是自家猫吗？**](https://noizai.github.io/universal-throat/?mode=cat) 听一声喵，再从三段歌声里选。可用合成示例，也可选自家录音。[实验说明](whose-meow.md)
+[**如果它唱了一首从没唱过的歌，你还能听出是自家猫吗？**](https://babysor.github.io/UniversalThroat/?mode=cat) 听一声喵，再从三段歌声里选。可用合成示例，也可选自家录音。[实验说明](whose-meow.md)
 
-[**♫ 2026 牛马年会**](https://noizai.github.io/universal-throat/?mode=party) · 点一下开唱，按住叫上全公司。听完换一首，一共五个年末段子。
+[**♫ 2026 牛马年会**](https://babysor.github.io/UniversalThroat/?mode=party) · 点一下开唱，按住叫上全公司。听完换一首，一共五个年末段子。
 
 <br />
 
 [![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&logo=github&color=D97706&label=GitHub_Star)](https://github.com/babysor/UniversalThroat)
 &nbsp;
-[![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
+[![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
 &nbsp;
 [![观看演示片](https://img.shields.io/badge/观看演示片-请打开声音-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
@@ -52,7 +52,7 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://noizai.github.io/universal-throat/">
+      <a href="https://babysor.github.io/UniversalThroat/">
         <img src="assets/demo-ct-airway.gif" alt="实时 3D CT 透明声道与 FDTD 气流粒子仿真" width="100%" />
       </a>
       <br />
@@ -60,7 +60,7 @@
       <sub>真实舌肌运动、半透明 CT 气道与流体粒子 —— 零录音采样。</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://noizai.github.io/universal-throat/">
+      <a href="https://babysor.github.io/UniversalThroat/">
         <img src="assets/demo-13-parts.gif" alt="13 层耦合解剖结构、实时肌肉 EMG 与声学遥测" width="100%" />
       </a>
       <br />
@@ -72,15 +72,15 @@
 
 > [!TIP]
 > **一键直达体验（零安装 · 100% 离线 WebGPU / WASM）：**
-> [**说话与 5 秒麦克风克隆**](https://noizai.github.io/universal-throat/?mode=speak) ·
-> [**演奏人声**](https://noizai.github.io/universal-throat/?mode=sing) ·
-> [**纯物理 FDTD 口技**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
-> [**8 种生灵与宠物克隆**](https://noizai.github.io/universal-throat/?mode=bestiary) ·
-> [**动物唱歌与旋律编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) ·
-> [**猫声盲听实验**](https://noizai.github.io/universal-throat/?mode=cat) ·
-> [**2026 牛马年会**](https://noizai.github.io/universal-throat/?mode=party)
+> [**说话与 5 秒麦克风克隆**](https://babysor.github.io/UniversalThroat/?mode=speak) ·
+> [**演奏人声**](https://babysor.github.io/UniversalThroat/?mode=sing) ·
+> [**纯物理 FDTD 口技**](https://babysor.github.io/UniversalThroat/?mode=beatbox) ·
+> [**8 种生灵与宠物克隆**](https://babysor.github.io/UniversalThroat/?mode=bestiary) ·
+> [**动物唱歌与旋律编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) ·
+> [**猫声盲听实验**](https://babysor.github.io/UniversalThroat/?mode=cat) ·
+> [**2026 牛马年会**](https://babysor.github.io/UniversalThroat/?mode=party)
 >
-> 打开[唱歌模式](https://noizai.github.io/universal-throat/?mode=sing)，点击循环播放。在 “back” 的长音上按住 **M** 闭唇哼唱，按 **O** 拢唇，按 **X** 同时关闭口鼻通路。松手后元音会回来。可以用三个声部重演，也能导出 WAV。[67 字节示例](examples/Atlas-Hum.json)记录了动作，乐谱和声线由引擎提供。
+> 打开[唱歌模式](https://babysor.github.io/UniversalThroat/?mode=sing)，点击循环播放。在 “back” 的长音上按住 **M** 闭唇哼唱，按 **O** 拢唇，按 **X** 同时关闭口鼻通路。松手后元音会回来。可以用三个声部重演，也能导出 WAV。[67 字节示例](examples/Atlas-Hum.json)记录了动作，乐谱和声线由引擎提供。
 
 ---
 
@@ -99,7 +99,7 @@
 因为声音直接涌现自 CGS 流体力学与声道几何，而不是背诵人类波形，切换物种只需要切换发声器官本身 —— 从**鸣禽的双声道鸣管（Syrinx）**到**大象长鼻声道**、**牛蛙鸣囊**与**威德尔海豹下行啁啾**，全程 100% 纯 FDTD 求解。
 
 <div align="center">
-  <a href="https://noizai.github.io/universal-throat/">
+  <a href="https://babysor.github.io/UniversalThroat/">
     <img src="assets/plate-species.jpg" alt="Plate II — 跨物种比较发声解剖图谱：八种生灵的纯 FDTD 声道（鸣禽、猫、鳄鱼、大象、狼、牛蛙、麋鹿、威德尔海豹）" width="100%" />
   </a>
 </div>
@@ -110,16 +110,16 @@
 
 | 演唱动物 | 发声器官与声学亮点 | 示例曲目 | 快速直达 |
 |---|---|---|---|
-| 🐱 **家猫（喵声女高音）** | 连续“m-ee-aa-ow”猫咪滑音 + `CHBC0002-v6` 生物声腔（Astra `4.50` MOS） | 《小星星》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐕 **金毛（汪汪弹唱）** | 饱满胸腔共鸣的准音高“汪！”式主旋律 + `CHBC0002-v6` | 《小星星》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
-| 🐶 **柯基（汪汪弹唱）** | 音高自适应小型犬利落短“汪！”弹唱，节拍清晰零拖尾杂音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
-| 🐺 **哈士奇 / 狼** | 连贯狼嚎滑音 + 气声起收与犬科胸腔共振（`CHBC0002-v6`） | 《欢乐颂》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
-| 🐦 **鸣禽（金丝雀鸣管）** | 双膜鸣管 + 降噪 `CHBC0002-v6` 羽化啾鸣起音与高频颤音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
-| 🍼 **小奶猫 / 幼猫** | 标准音高量化 `0.62×` 幼猫声道 + 清脆甜糯高音喵唱 | 《生日快乐》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
-| 🐸 **牛蛙低音合唱** | 声囊动态鼓胀 + 律动呱鸣脉冲质感 | 《五声小调》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=frog&song=penta) |
-| 🦌 **落基山麋鹿** | 高音号角主旋律 + 句尾喉部粗犷收声 | 《玛丽有只小羊羔》 | [**▶ 立即试听与编排**](https://noizai.github.io/universal-throat/?mode=bestiary&species=elk&song=lamb) |
+| 🐱 **家猫（喵声女高音）** | 连续“m-ee-aa-ow”猫咪滑音 + `CHBC0002-v6` 生物声腔（Astra `4.50` MOS） | 《小星星》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) |
+| 🐕 **金毛（汪汪弹唱）** | 饱满胸腔共鸣的准音高“汪！”式主旋律 + `CHBC0002-v6` | 《小星星》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
+| 🐶 **柯基（汪汪弹唱）** | 音高自适应小型犬利落短“汪！”弹唱，节拍清晰零拖尾杂音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
+| 🐺 **哈士奇 / 狼** | 连贯狼嚎滑音 + 气声起收与犬科胸腔共振（`CHBC0002-v6`） | 《欢乐颂》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
+| 🐦 **鸣禽（金丝雀鸣管）** | 双膜鸣管 + 降噪 `CHBC0002-v6` 羽化啾鸣起音与高频颤音 | 《铃儿响叮当》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=songbird&song=jingle) |
+| 🍼 **小奶猫 / 幼猫** | 标准音高量化 `0.62×` 幼猫声道 + 清脆甜糯高音喵唱 | 《生日快乐》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
+| 🐸 **牛蛙低音合唱** | 声囊动态鼓胀 + 律动呱鸣脉冲质感 | 《五声小调》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=frog&song=penta) |
+| 🦌 **落基山麋鹿** | 高音号角主旋律 + 句尾喉部粗犷收声 | 《玛丽有只小羊羔》 | [**▶ 立即试听与编排**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=elk&song=lamb) |
 
-> **小技巧**：URL 末尾加上 `&arrange=1`（如[直接打开猫咪编排网格](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）可自动展开音符编排器；编好旋律后点击右上角 **🔗 分享链接** 即可生成带自定义音符的专属直达链接。
+> **小技巧**：URL 末尾加上 `&arrange=1`（如[直接打开猫咪编排网格](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）可自动展开音符编排器；编好旋律后点击右上角 **🔗 分享链接** 即可生成带自定义音符的专属直达链接。
 
 ---
 

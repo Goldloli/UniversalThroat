@@ -16,9 +16,9 @@
 
 Clone any voice in 5 seconds **right in your browser** (zero Python, zero server, zero recorded samples), sculpt its anatomy like a character creator, speak **EN / ZH / JA &amp; IPA**, sing, beatbox, and morph across ages, emotions, and **8 living species** — **100% offline**.
 
-[**Would you recognize your cat singing a tune it’s never heard?**](https://noizai.github.io/universal-throat/?mode=cat) Try three voices on one melody with a synthetic example or a few local meows. [What the test measures](docs/whose-meow.md)
+[**Would you recognize your cat singing a tune it’s never heard?**](https://babysor.github.io/UniversalThroat/?mode=cat) Try three voices on one melody with a synthetic example or a few local meows. [What the test measures](docs/whose-meow.md)
 
-[**♫ 2026 Office Party · Sing in Mandarin**](https://noizai.github.io/universal-throat/?mode=party) · Tap to sing. Hold the button to bring in the choir, or shuffle to the next joke.
+[**♫ 2026 Office Party · Sing in Mandarin**](https://babysor.github.io/UniversalThroat/?mode=party) · Tap to sing. Hold the button to bring in the choir, or shuffle to the next joke.
 
 <br />
 
@@ -26,7 +26,7 @@ Clone any voice in 5 seconds **right in your browser** (zero Python, zero server
 &nbsp;
 [![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&logo=github&color=D97706&label=Star_on_GitHub)](https://github.com/babysor/UniversalThroat)
 &nbsp;
-[![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-No_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
+[![Try Live 3D Studio](https://img.shields.io/badge/Try_Live_3D_Studio-No_Install-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
 &nbsp;
 [![Watch Film](https://img.shields.io/badge/Watch_Film-Sound_On-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
@@ -54,7 +54,7 @@ Modern TTS treats voice as a statistical distribution over waveforms or discrete
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://noizai.github.io/universal-throat/">
+      <a href="https://babysor.github.io/UniversalThroat/">
         <img src="docs/assets/demo-ct-airway.gif" alt="Real-time 3D CT vocal tract and FDTD airflow simulation" width="100%" />
       </a>
       <br />
@@ -62,7 +62,7 @@ Modern TTS treats voice as a statistical distribution over waveforms or discrete
       <sub>Live tongue kinematics, translucent CT tract &amp; aerodynamic particles — zero samples.</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://noizai.github.io/universal-throat/">
+      <a href="https://babysor.github.io/UniversalThroat/">
         <img src="docs/assets/demo-13-parts.gif" alt="13 coupled anatomical structures with live EMG and acoustic telemetry" width="100%" />
       </a>
       <br />
@@ -74,15 +74,15 @@ Modern TTS treats voice as a statistical distribution over waveforms or discrete
 
 > [!TIP]
 > **Jump Straight In (Zero Install, 100% Offline WebGPU/WASM):**
-> [**Speak & 5s Mic Clone**](https://noizai.github.io/universal-throat/?mode=speak) ·
-> [**Play the Voice**](https://noizai.github.io/universal-throat/?mode=sing) ·
-> [**Pure-FDTD Beatbox**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
-> [**8 Living Species & Pet Cloning**](https://noizai.github.io/universal-throat/?mode=bestiary) ·
-> [**Animal Singing & Arranger**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) ·
-> [**Cat Listening Test**](https://noizai.github.io/universal-throat/?mode=cat) ·
-> [**2026 Office Party**](https://noizai.github.io/universal-throat/?mode=party)
+> [**Speak & 5s Mic Clone**](https://babysor.github.io/UniversalThroat/?mode=speak) ·
+> [**Play the Voice**](https://babysor.github.io/UniversalThroat/?mode=sing) ·
+> [**Pure-FDTD Beatbox**](https://babysor.github.io/UniversalThroat/?mode=beatbox) ·
+> [**8 Living Species & Pet Cloning**](https://babysor.github.io/UniversalThroat/?mode=bestiary) ·
+> [**Animal Singing & Arranger**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) ·
+> [**Cat Listening Test**](https://babysor.github.io/UniversalThroat/?mode=cat) ·
+> [**2026 Office Party**](https://babysor.github.io/UniversalThroat/?mode=party)
 >
-> Start the loop in [Sing](https://noizai.github.io/universal-throat/?mode=sing). Hold **M** on “back” to hum, **O** to round the lips, or **X** to close both airways. Release to hear the vowel return. Replay the gesture with three voices or export a WAV. The [67-byte example](docs/examples/Atlas-Hum.json) stores the gesture and references the built-in score and voice.
+> Start the loop in [Sing](https://babysor.github.io/UniversalThroat/?mode=sing). Hold **M** on “back” to hum, **O** to round the lips, or **X** to close both airways. Release to hear the vowel return. Replay the gesture with three voices or export a WAV. The [67-byte example](docs/examples/Atlas-Hum.json) stores the gesture and references the built-in score and voice.
 
 ---
 
@@ -101,7 +101,7 @@ Modern TTS treats voice as a statistical distribution over waveforms or discrete
 Because sound emerges directly from CGS fluid mechanics and airway geometry rather than memorized human waveforms, switching species means changing the physical organ — from a **two-voice avian syrinx** to an **elephant proboscis**, **bullfrog vocal sac**, or **Weddell seal descending chirp**, solved 100% in pure FDTD.
 
 <div align="center">
-  <a href="https://noizai.github.io/universal-throat/">
+  <a href="https://babysor.github.io/UniversalThroat/">
     <img src="docs/assets/plate-species.jpg" alt="Plate II — Comparative Vocal Anatomy: Eight Living Species in Pure FDTD (Songbird, Cat, Alligator, Elephant, Wolf, Bullfrog, Elk, Weddell Seal)" width="100%" />
   </a>
 </div>
@@ -112,16 +112,16 @@ Every species' vocal tract can sing arbitrary melodies in tune — zero samples,
 
 | Singer | Physical Organ & Acoustic Highlight | Melody | Quick Link |
 |---|---|---|---|
-| 🐱 **Domestic Cat** | Feline "m-ee-aa-ow" glides + `CHBC0002-v6` Bio-Cavity (`4.50` Astra MOS) | *Twinkle, Twinkle, Little Star* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐕 **Golden Retriever (Bark Sing)** | Resonant pitched-bark `"WOOF!"` melody + `CHBC0002-v6` canine chest body | *Twinkle, Twinkle, Little Star* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
-| 🐶 **Pembroke Corgi (Bark Sing)** | Pitch-adaptive snappy small-dog `"ARF!"` yaps in exact concert pitch | *Jingle Bells* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
-| 🐺 **Siberian Husky / Wolf** | Continuous howling glides + breathy canine resonance (`CHBC0002-v6`) | *Ode to Joy* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
-| 🐦 **Songbird (Canary Syrinx)** | Dual-membrane avian syrinx + denoised `CHBC0002-v6` feathered chirps | *Jingle Bells* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
-| 🍼 **Kitten** | Concert-pitch quantized `0.62×` toy feline vocal tract & sweet high mews | *Happy Birthday* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
-| 🐸 **Bullfrog Bass Choir** | Dynamic gular-sac inflation with rhythmic croak-pulse texture | *Pentatonic Melody* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=frog&song=penta) |
-| 🦌 **Rocky Mountain Elk** | Coordinated high mountain bugle with guttural phrase-end release | *Mary Had a Little Lamb* | [**▶ Listen & Arrange**](https://noizai.github.io/universal-throat/?mode=bestiary&species=elk&song=lamb) |
+| 🐱 **Domestic Cat** | Feline "m-ee-aa-ow" glides + `CHBC0002-v6` Bio-Cavity (`4.50` Astra MOS) | *Twinkle, Twinkle, Little Star* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) |
+| 🐕 **Golden Retriever (Bark Sing)** | Resonant pitched-bark `"WOOF!"` melody + `CHBC0002-v6` canine chest body | *Twinkle, Twinkle, Little Star* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
+| 🐶 **Pembroke Corgi (Bark Sing)** | Pitch-adaptive snappy small-dog `"ARF!"` yaps in exact concert pitch | *Jingle Bells* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
+| 🐺 **Siberian Husky / Wolf** | Continuous howling glides + breathy canine resonance (`CHBC0002-v6`) | *Ode to Joy* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
+| 🐦 **Songbird (Canary Syrinx)** | Dual-membrane avian syrinx + denoised `CHBC0002-v6` feathered chirps | *Jingle Bells* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=songbird&song=jingle) |
+| 🍼 **Kitten** | Concert-pitch quantized `0.62×` toy feline vocal tract & sweet high mews | *Happy Birthday* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
+| 🐸 **Bullfrog Bass Choir** | Dynamic gular-sac inflation with rhythmic croak-pulse texture | *Pentatonic Melody* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=frog&song=penta) |
+| 🦌 **Rocky Mountain Elk** | Coordinated high mountain bugle with guttural phrase-end release | *Mary Had a Little Lamb* | [**▶ Listen & Arrange**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=elk&song=lamb) |
 
-> **Tip:** Add `&arrange=1` (e.g. [open the Cat melody grid](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle&arrange=1)) to open the visual note grid immediately, or click **Share** inside the arranger to copy a custom `&melody=` link.
+> **Tip:** Add `&arrange=1` (e.g. [open the Cat melody grid](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle&arrange=1)) to open the visual note grid immediately, or click **Share** inside the arranger to copy a custom `&melody=` link.
 
 ---
 

@@ -64,4 +64,4 @@ Append the returned `voice_id` to SillyTavern's **Available Voices** comma-separ
 ## Honest Notes & Tradeoffs
 
 - **Best fit:** short-to-medium dialogue replies, multi-character voice variety on CPU-only/VRAM-constrained machines, and zero-GPU voice cloning.
-- **Limitation:** very long multi-paragraph narration sounds more mechanical than large GPU neural TTS models. Try the browser demo first (100% offline) to judge the timbre before cloning: **[noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)**.
+- **Limitation:** very long multi-paragraph narration sounds more mechanical than large GPU neural TTS models. Try the browser demo first (100% offline) to judge the timbre before cloning: **[babysor.github.io/UniversalThroat](https://babysor.github.io/UniversalThroat/)**.

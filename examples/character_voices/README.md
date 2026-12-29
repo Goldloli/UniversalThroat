@@ -6,7 +6,7 @@ Each file works identically across:
 - **`chimera` CLI** (`--profile examples/character_voices/<name>.voice.json`)
 - **OpenAI-compatible API / Open WebUI / SillyTavern** (auto-preloaded on `./tools/quickstart.sh --serve`)
 - **ComfyUI** (`UniversalThroatSpeak` custom node)
-- **Browser 3D Studio** (`https://noizai.github.io/universal-throat/`)
+- **Browser 3D Studio** (`https://babysor.github.io/UniversalThroat/`)
 
 | Voice ID | Archetype | Target F0 | Key Physical Anatomy | File |
 | :--- | :--- | :---: | :--- | :--- |
@@ -35,4 +35,4 @@ python3 examples/character_voices/render_scene.py
 
 ## Share Your Own `.voice.json`
 
-Sculpt a character in the [Browser 3D Studio](https://noizai.github.io/universal-throat/) or clone a 5-second clip locally, then post your ~700 B JSON in **[Showcase #1044](https://github.com/babysor/UniversalThroat/issues/1044)**.
+Sculpt a character in the [Browser 3D Studio](https://babysor.github.io/UniversalThroat/) or clone a 5-second clip locally, then post your ~700 B JSON in **[Showcase #1044](https://github.com/babysor/UniversalThroat/issues/1044)**.

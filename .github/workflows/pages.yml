@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'NoizAI/universal-throat'
+    if: github.repository == 'babysor/UniversalThroat'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -80,7 +80,8 @@ jobs:
         working-directory: web
         env:
           VITE_BASE: ${{ steps.pages.outputs.base_path }}/
-          VITE_DATA_BASE: https://noiz.ai/public/universal-throat/v2/
+          # Serve web/public/data/*.gz same-origin from GitHub Pages (zero CORS issues on babysor.github.io).
+          VITE_DATA_BASE: ""
         run: |
           bun run build
           touch dist/.nojekyll

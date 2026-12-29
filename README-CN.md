@@ -6,7 +6,7 @@
 
 [![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&logo=github&color=D97706&label=GitHub_Star)](https://github.com/babysor/UniversalThroat)
 &nbsp;
-[![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
+[![在线体验 3D Studio](https://img.shields.io/badge/在线体验_3D_Studio-零安装直玩-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
 &nbsp;
 [![阅读完整中文文档](https://img.shields.io/badge/完整中文文档-README__ZH.md-3A5BC7?style=for-the-badge)](docs/README_ZH.md)
 
@@ -16,7 +16,7 @@
 
 > [!TIP]
 > **你是从旧版 `MockingBird/README-CN.md` 链接跳转过来的？**
-> - **体验全新 v2（推荐）**：请查看完整中文主页 **[docs/README_ZH.md](docs/README_ZH.md)**，或直接零安装打开浏览器体验 **[Live 3D Studio](https://noizai.github.io/universal-throat/)**（11.81 MB 纯物理英文发声、5 秒 `~700 B` 本地克隆、67 字节可演奏人声 `?mode=sing`、8 种动物 & 15 个猫狗品种唱歌 `?mode=bestiary`、猫声盲听实验 `?mode=cat`）。
+> - **体验全新 v2（推荐）**：请查看完整中文主页 **[docs/README_ZH.md](docs/README_ZH.md)**，或直接零安装打开浏览器体验 **[Live 3D Studio](https://babysor.github.io/UniversalThroat/)**（11.81 MB 纯物理英文发声、5 秒 `~700 B` 本地克隆、67 字节可演奏人声 `?mode=sing`、8 种动物 & 15 个猫狗品种唱歌 `?mode=bestiary`、猫声盲听实验 `?mode=cat`）。
 > - **找回 2021 年旧版 PyTorch MockingBird (v1) 代码**：完整历史已无损保留在 `v1-legacy` 分支（请直接指定分支克隆，不要先 `--depth 1` 主干再 `checkout`）：
 >   ```bash
 >   git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git

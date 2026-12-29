@@ -16,15 +16,15 @@
 
 **インストール不要・Python 不要・録音サンプルゼロ**：ブラウザを開くだけで **5 秒のオフライン音声クローン**、キャラクタークリエイターのように声道解剖を自在に造形し、英語・中国語・日本語・IPA の発話、5 種類の感情表現、純物理歌唱、ビートボックス、そして鳴禽・猫・狼・象など **8 種類の生き物** へと変身します —— **100% オフライン実行**。
 
-[**初めての曲を歌っても、うちの猫だとわかる？**](https://noizai.github.io/universal-throat/?mode=cat) 合成した鳴き声か手元の録音を使い、同じメロディーを歌う三つの声を聴き比べます。
+[**初めての曲を歌っても、うちの猫だとわかる？**](https://babysor.github.io/UniversalThroat/?mode=cat) 合成した鳴き声か手元の録音を使い、同じメロディーを歌う三つの声を聴き比べます。
 
-[**♫ 2026 忘年会ライブ（中国語）**](https://noizai.github.io/universal-throat/?mode=party) · タップで開演。ボタンを長押しすると同僚が合唱に加わります。シャッフルで次の曲へ。
+[**♫ 2026 忘年会ライブ（中国語）**](https://babysor.github.io/UniversalThroat/?mode=party) · タップで開演。ボタンを長押しすると同僚が合唱に加わります。シャッフルで次の曲へ。
 
 <br />
 
 [![GitHub Stars](https://img.shields.io/github/stars/babysor/UniversalThroat?style=for-the-badge&logo=github&color=D97706&label=GitHub_Star)](https://github.com/babysor/UniversalThroat)
 &nbsp;
-[![3D Studio を今すぐ試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://noizai.github.io/universal-throat/)
+[![3D Studio を今すぐ試す](https://img.shields.io/badge/3D_Studio_を試す-インストール不要-0E7C66?style=for-the-badge&logo=googlechrome&logoColor=white)](https://babysor.github.io/UniversalThroat/)
 &nbsp;
 [![映像を再生](https://img.shields.io/badge/映像を再生-音声オン-C4452D?style=for-the-badge&logo=youtube&logoColor=white)](https://storage.googleapis.com/noiz_video_public/universal-throat/Universal-Throat-Atlas-Web.mp4)
 &nbsp;
@@ -52,7 +52,7 @@
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="https://noizai.github.io/universal-throat/">
+      <a href="https://babysor.github.io/UniversalThroat/">
         <img src="assets/demo-ct-airway.gif" alt="リアルタイム 3D CT 半透明声道と FDTD 気流シミュレーション" width="100%" />
       </a>
       <br />
@@ -60,7 +60,7 @@
       <sub>舌の立体運動、半透明 CT 気道、空力粒子 —— 録音サンプルゼロ。</sub>
     </td>
     <td width="50%" align="center">
-      <a href="https://noizai.github.io/universal-throat/">
+      <a href="https://babysor.github.io/UniversalThroat/">
         <img src="assets/demo-13-parts.gif" alt="13 連成解剖構造とリアルタイム筋電・音響テレメトリ" width="100%" />
       </a>
       <br />
@@ -72,15 +72,15 @@
 
 > [!TIP]
 > **ワンクリックで今すぐ体験（インストール不要 · 100% オフライン WebGPU / WASM）：**
-> [**発話 & 5 秒マイククローン**](https://noizai.github.io/universal-throat/?mode=speak) ·
-> [**声を演奏する**](https://noizai.github.io/universal-throat/?mode=sing) ·
-> [**純物理 FDTD ビートボックス**](https://noizai.github.io/universal-throat/?mode=beatbox) ·
-> [**8 種の生物 & ペットクローン**](https://noizai.github.io/universal-throat/?mode=bestiary) ·
-> [**動物ソング & メロディ編曲**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) ·
-> [**猫声ブラインド実験**](https://noizai.github.io/universal-throat/?mode=cat) ·
-> [**2026 忘年会ライブ**](https://noizai.github.io/universal-throat/?mode=party)
+> [**発話 & 5 秒マイククローン**](https://babysor.github.io/UniversalThroat/?mode=speak) ·
+> [**声を演奏する**](https://babysor.github.io/UniversalThroat/?mode=sing) ·
+> [**純物理 FDTD ビートボックス**](https://babysor.github.io/UniversalThroat/?mode=beatbox) ·
+> [**8 種の生物 & ペットクローン**](https://babysor.github.io/UniversalThroat/?mode=bestiary) ·
+> [**動物ソング & メロディ編曲**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) ·
+> [**猫声ブラインド実験**](https://babysor.github.io/UniversalThroat/?mode=cat) ·
+> [**2026 忘年会ライブ**](https://babysor.github.io/UniversalThroat/?mode=party)
 >
-> [Sing](https://noizai.github.io/universal-throat/?mode=sing) でループ再生を始め、「back」のロングトーンで **M** を長押しするとハミングに変わります。**O** で唇をすぼめ、**X** で口と鼻の通り道を閉じます。離すと母音に戻ります。三声で再生し、WAV に書き出せます。[67 バイトの例](examples/Atlas-Hum.json) には動作と内蔵の楽譜・声への参照が入っています。
+> [Sing](https://babysor.github.io/UniversalThroat/?mode=sing) でループ再生を始め、「back」のロングトーンで **M** を長押しするとハミングに変わります。**O** で唇をすぼめ、**X** で口と鼻の通り道を閉じます。離すと母音に戻ります。三声で再生し、WAV に書き出せます。[67 バイトの例](examples/Atlas-Hum.json) には動作と内蔵の楽譜・声への参照が入っています。
 
 ---
 
@@ -99,7 +99,7 @@
 音は記憶された人間波形ではなく CGS 流体力学と気道形状から直接生まれるため、器官の構造を変えるだけで **鳥類の双声鳴管（シリンックス）**、**象の長鼻**、**ウシガエルの鳴嚢**、**ウェッデルアザラシの下降チャープ** まで 100% 純 FDTD で合成できます。
 
 <div align="center">
-  <a href="https://noizai.github.io/universal-throat/">
+  <a href="https://babysor.github.io/UniversalThroat/">
     <img src="assets/plate-species.jpg" alt="Plate II — 比較発声解剖図版：純 FDTD による 8 種の生き物（鳴禽、猫、アリゲーター、象、狼、ウシガエル、ヘラジカ、ウェッデルアザラシ）" width="100%" />
   </a>
 </div>
@@ -110,16 +110,16 @@
 
 | シンガー | 発声器官・音響の特徴 | 楽曲例 | クイックリンク |
 |---|---|---|---|
-| 🐱 **イエネコ** | 連続「ミャオ」母音グライド + `CHBC0002-v6` Bio-Cavity（Astra `4.50` MOS） | *きらきら星* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle) |
-| 🐕 **ゴールデンレトリバー（ワンワン歌唱）** | 豊かな胸腔共鳴の音程付き「ワン！」メロディ + `CHBC0002-v6` | *きらきら星* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
-| 🐶 **コーギー（ワンワン歌唱）** | 高音域に適応した歯切れよい小型犬ワンワン歌唱 | *ジングルベル* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
-| 🐺 **ハスキー / オオカミ** | 滑らかな遠吠えグライド + 息遣い豊かなイヌ科共鳴（`CHBC0002-v6`） | *歓喜の歌* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
-| 🐦 **鳴禽（カナリア鳴管）** | 双声鳴管 + ノイズ除去済み `CHBC0002-v6` チャープ & トリル | *ジングルベル* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=songbird&song=jingle) |
-| 🍼 **子猫** | コンサートピッチ量子化 `0.62×` 子猫声道 + 繊細な高音ミャオ | *ハッピーバースデー* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
-| 🐸 **ウシガエル低音合唱** | 鳴嚢の動的膨張 + リズミカルなパルス鳴き質感 | *五音階メロディ* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=frog&song=penta) |
-| 🦌 **エルク（ヘラジカ）** | 澄んだ高音ビューグル主旋律 + 語尾の喉声リリース | *メリーさんの羊* | [**▶ 聴く・編曲する**](https://noizai.github.io/universal-throat/?mode=bestiary&species=elk&song=lamb) |
+| 🐱 **イエネコ** | 連続「ミャオ」母音グライド + `CHBC0002-v6` Bio-Cavity（Astra `4.50` MOS） | *きらきら星* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle) |
+| 🐕 **ゴールデンレトリバー（ワンワン歌唱）** | 豊かな胸腔共鳴の音程付き「ワン！」メロディ + `CHBC0002-v6` | *きらきら星* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_golden&song=twinkle&style=bark) |
+| 🐶 **コーギー（ワンワン歌唱）** | 高音域に適応した歯切れよい小型犬ワンワン歌唱 | *ジングルベル* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_corgi&song=jingle&style=bark) |
+| 🐺 **ハスキー / オオカミ** | 滑らかな遠吠えグライド + 息遣い豊かなイヌ科共鳴（`CHBC0002-v6`） | *歓喜の歌* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=wolf&breed=dog_husky&song=ode&style=howl) |
+| 🐦 **鳴禽（カナリア鳴管）** | 双声鳴管 + ノイズ除去済み `CHBC0002-v6` チャープ & トリル | *ジングルベル* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=songbird&song=jingle) |
+| 🍼 **子猫** | コンサートピッチ量子化 `0.62×` 子猫声道 + 繊細な高音ミャオ | *ハッピーバースデー* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&breed=cat_kitten&song=birthday) |
+| 🐸 **ウシガエル低音合唱** | 鳴嚢の動的膨張 + リズミカルなパルス鳴き質感 | *五音階メロディ* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=frog&song=penta) |
+| 🦌 **エルク（ヘラジカ）** | 澄んだ高音ビューグル主旋律 + 語尾の喉声リリース | *メリーさんの羊* | [**▶ 聴く・編曲する**](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=elk&song=lamb) |
 
-> **ヒント**：URL に `&arrange=1` を付けると（例：[猫のメロディグリッドを直接開く](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）音符グリッドが開いた状態で起動し、**🔗 リンク共有** で自作メロディの URL をコピーできます。
+> **ヒント**：URL に `&arrange=1` を付けると（例：[猫のメロディグリッドを直接開く](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle&arrange=1)）音符グリッドが開いた状態で起動し、**🔗 リンク共有** で自作メロディの URL をコピーできます。
 
 ---
 

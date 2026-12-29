@@ -81,7 +81,7 @@ A common question from HN and Rust engineers: *"If there is no neural vocoder, w
 
 ## 4. A 67-Byte Proof That It Is Real Physics, Not Audio Playback
 
-In **[Play the Voice (`?mode=sing`)](https://noizai.github.io/universal-throat/?mode=sing)**, the engine loops `"You came back."` (120 BPM, 3.0 s = 1,125 ticks at 48 kHz / 128 samples). Look at `docs/examples/Atlas-Hum.json` — literally **67 bytes**:
+In **[Play the Voice (`?mode=sing`)](https://babysor.github.io/UniversalThroat/?mode=sing)**, the engine loops `"You came back."` (120 BPM, 3.0 s = 1,125 ticks at 48 kHz / 128 samples). Look at `docs/examples/Atlas-Hum.json` — literally **67 bytes**:
 
 ```json
 {"v":1,"score":"atlas-120-0","body":"M","events":[[480,1],[660,0]]}
@@ -92,8 +92,8 @@ In **[Play the Voice (`?mode=sing`)](https://noizai.github.io/universal-throat/?
 - **Bit-identical before `t = 1.28 s`** (sample `61,440` at 48 kHz): identical pitch, identical lung pressure, zero audio crossfading. Between `1.40–1.70 s`, shutting the nasal port drops RMS energy by **≥ 40 dB** purely from acoustic impedance!
 
 Hear both live directly via URL hash (`#g=`):
-- **`M` (lips shut, nose open):** [Replay 67 B Hum](https://noizai.github.io/universal-throat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDFdLFs2NjAsMF1dfQ)
-- **`X` (lips shut + nose shut):** [Replay 67 B Shut Airway](https://noizai.github.io/universal-throat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDNdLFs2NjAsMF1dfQ)
+- **`M` (lips shut, nose open):** [Replay 67 B Hum](https://babysor.github.io/UniversalThroat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDFdLFs2NjAsMF1dfQ)
+- **`X` (lips shut + nose shut):** [Replay 67 B Shut Airway](https://babysor.github.io/UniversalThroat/?mode=sing#g=eyJ2IjoxLCJzY29yZSI6ImF0bGFzLTEyMC0wIiwiYm9keSI6Ik0iLCJldmVudHMiOltbNDgwLDNdLFs2NjAsMF1dfQ)
 
 Verify the physics test locally:
 ```bash
@@ -108,7 +108,7 @@ cd web && bun install --frozen-lockfile && bun run wasm && bun test tests/perfor
 Because identity lives in tract geometry rather than audio embeddings, cloning a human voice inverts 5 seconds of speech into an **87-parameter `.voice.json` (~700 B)** describing Schroeder–Fant Chebyshev area geometry, wall impedance, side cavities, and glottal parameters (**97.2% Top-1 Speaker ID** on 6 studio speakers, `WavLM-SV 0.8103`, 0 real human training audio in the synthetic encoder).
 
 And swapping the organ geometry altogether gives **8 living species** (two-voice avian syrinx, cat, alligator, elephant proboscis, wolf, bullfrog vocal sac, elk, Weddell seal) + **15 dog & cat breeds** with an interactive 10-row piano-roll melody arranger:
-- [Hear a physical cat tract sing Twinkle Twinkle (zero samples)](https://noizai.github.io/universal-throat/?mode=bestiary&species=cat&song=twinkle)
+- [Hear a physical cat tract sing Twinkle Twinkle (zero samples)](https://babysor.github.io/UniversalThroat/?mode=bestiary&species=cat&song=twinkle)
 
 ---
 
@@ -139,4 +139,4 @@ cargo build --profile plugin -p chimera-plugin
 
 - **Repository (MIT):** [github.com/babysor/UniversalThroat](https://github.com/babysor/UniversalThroat)
 - **Open WebUI zero-GPU guide:** [docs/open-webui.md](open-webui.md)
-- **Live 3D Studio:** [noizai.github.io/universal-throat](https://noizai.github.io/universal-throat/)
+- **Live 3D Studio:** [babysor.github.io/UniversalThroat](https://babysor.github.io/UniversalThroat/)
