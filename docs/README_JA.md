@@ -235,7 +235,7 @@ CGS 流体力学（$\rho = 1.14\times 10^{-3}\,\text{g/cm}^3$, $c = 35\,000\,\te
 </picture>
 
 > [!NOTE]
-> **2021 年の旧 PyTorch v1 コードが必要な場合**：`v1-legacy` ブランチにそのまま保存されています（`git checkout v1-legacy`）。
+> **2021 年の旧 PyTorch v1（`MockingBird`）コードが必要な場合**：`v1-legacy` ブランチにそのまま保存されています（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`）。
 
 ---
 
@@ -277,9 +277,15 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   --output speech.wav
 ```
 
-### 3. DAW プラグイン（CLAP / VST3 / AU）& ローカル 3D Studio
+### 3. NPC 一括音声生成、AI Agent Skill、DAW プラグイン & ローカル 3D Studio
 ```bash
-# クロスプラットフォーム DAW 音源プラグインをビルド
+# オフライン並列で複数キャラクターのゲーム NPC 台詞 + 生物 WAV パックを生成
+python3 examples/batch_npc_voices.py
+
+# Claude Code / Cursor / Codex 用オフライン音声 Skill として追加
+npx skills add babysor/UniversalThroat
+
+# クロスプラットフォーム DAW 音源プラグインをビルド（CLAP / VST3 / AU）
 cargo build --profile plugin -p chimera-plugin
 
 # ローカル 3D Studio を起動（Rust wasm32-unknown-unknown と Bun が必要）

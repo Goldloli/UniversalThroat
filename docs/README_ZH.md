@@ -237,7 +237,7 @@
 </picture>
 
 > [!NOTE]
-> **需要找回 2021 年旧版 PyTorch v1 代码？** 完整历史已无损保留在 `v1-legacy` 分支（`git checkout v1-legacy`）。
+> **需要找回 2021 年旧版 PyTorch v1（`MockingBird`）代码？** 完整历史已无损保留在 `v1-legacy` 分支（`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`）。
 
 ---
 
@@ -278,9 +278,15 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   --output speech.wav
 ```
 
-### 3. DAW 编曲插件（CLAP / VST3 / AU）与本地 3D Studio
+### 3. 批量 NPC 配音、AI Agent Skill、DAW 插件与本地 3D Studio
 ```bash
-# 构建跨平台 DAW 乐器插件
+# 离线并行批量生成多角色游戏 NPC 台词 + 生物音效 WAV
+python3 examples/batch_npc_voices.py
+
+# 一键安装为 Claude Code / Cursor / Codex 离线语音 Skill
+npx skills add babysor/UniversalThroat
+
+# 构建跨平台 DAW 乐器插件（CLAP / VST3 / AU）
 cargo build --profile plugin -p chimera-plugin
 
 # 本地启动 3D Studio（需要 Rust wasm32-unknown-unknown 与 Bun）

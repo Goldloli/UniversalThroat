@@ -237,7 +237,7 @@ Today, **v2** gives it a real throat: lungs, vocal folds, a tongue, and even a t
 </picture>
 
 > [!NOTE]
-> **Need the original 2021 PyTorch v1 code?** It is preserved untouched on the `v1-legacy` branch (`git checkout v1-legacy`).
+> **Need the original 2021 PyTorch v1 (`MockingBird`) code?** It is preserved untouched on the `v1-legacy` branch (`git clone --depth 1 -b v1-legacy https://github.com/babysor/UniversalThroat.git`).
 
 ---
 
@@ -289,8 +289,14 @@ curl -X POST http://127.0.0.1:8780/v1/audio/speech \
   --output speech.wav
 ```
 
-### 3. DAW Instrument Plugin (CLAP / VST3 / AU) & Local 3D Studio
+### 3. Batch NPC Voice Packs, AI Agent Skill & DAW Plugin
 ```bash
+# Multi-threaded offline game NPC dialogue + creature WAV pack (zero API keys)
+python3 examples/batch_npc_voices.py
+
+# Install as an offline voice skill for Claude Code / Cursor / Codex / AI Agents
+npx skills add babysor/UniversalThroat
+
 # Cross-platform DAW instrument plugin (unwinding profile required by audio hosts)
 cargo build --profile plugin -p chimera-plugin
 
